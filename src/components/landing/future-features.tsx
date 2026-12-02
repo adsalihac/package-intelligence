@@ -1,6 +1,3 @@
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
-
 const futureFeatures = [
   "GitHub repository import",
   "npm package intelligence",
@@ -15,29 +12,27 @@ const futureFeatures = [
 
 export function FutureFeatures() {
   return (
-    <section className="mx-auto max-w-6xl py-10 sm:py-16">
-      <Card className="ai-panel border-border/70 bg-gradient-to-br from-background via-background to-secondary/70">
-        <CardContent className="flex flex-col gap-6 p-8 sm:p-10">
-          <div className="flex flex-wrap items-center gap-3">
-            <Badge className="rounded-full border border-primary/30 bg-primary/15 px-3 py-1 text-primary">
-              architecture ready
-            </Badge>
-            <h3 className="text-2xl font-semibold tracking-tight text-foreground">
-              Built for the next wave of dependency intelligence
-            </h3>
-          </div>
-          <div className="flex flex-wrap gap-3">
-            {futureFeatures.map((feature) => (
-              <span
-                key={feature}
-                className="rounded-full border border-border/70 bg-background/70 px-3 py-1 text-sm text-muted-foreground"
-              >
-                {feature}
-              </span>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
+    <section className="rounded-[40px] bg-gradient-to-br from-[#e1f6f2] via-[#eef3ff] to-[#f3eeff] p-8 text-[#121114] md:p-14">
+      <span className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-xs font-medium shadow-[0_0_0_1px_rgb(18_17_20/0.05)]">
+        <span aria-hidden="true" className="size-1.5 rounded-full bg-[#0d9488]" />
+        Roadmap
+      </span>
+      <h2 className="display mt-6 text-4xl md:text-6xl">
+        Built for <span className="text-gradient">what comes next.</span>
+      </h2>
+      <p className="mt-5 max-w-md text-lg text-[#55555f]">
+        Shipped and planned capabilities for dependency intelligence.
+      </p>
+      <div className="mt-8 flex flex-wrap gap-2">
+        {futureFeatures.map((feature) => (
+          <span
+            key={feature}
+            className="rounded-full bg-white px-4 py-2 text-sm font-medium shadow-[0_0_0_1px_rgb(18_17_20/0.05)]"
+          >
+            {feature}
+          </span>
+        ))}
+      </div>
     </section>
   );
 }

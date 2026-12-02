@@ -2,6 +2,8 @@ import { cn } from "@/lib/utils";
 
 type SectionHeadingProps = {
   title: string;
+  /** Second headline line, rendered in the brand gradient. */
+  accent?: string;
   description?: string;
   align?: "left" | "center";
   eyebrow?: string;
@@ -9,27 +11,30 @@ type SectionHeadingProps = {
 
 export function SectionHeading({
   title,
+  accent,
   description,
   align = "center",
   eyebrow,
 }: SectionHeadingProps) {
   return (
-    <div
-      className={cn(
-        "max-w-3xl space-y-3",
-        align === "center" ? "mx-auto text-center" : "text-left"
-      )}
-    >
-      {eyebrow ? (
-        <p className="text-xs font-semibold uppercase tracking-[0.24em] text-primary">
-          {eyebrow}
-        </p>
-      ) : null}
-      <h2 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+    <div className={cn(align === "center" ? "mx-auto text-center" : "text-left")}>
+      {eyebrow ? <p className="eyebrow">{eyebrow}</p> : null}
+      <h2 className="display mt-4 text-4xl text-foreground md:text-6xl">
         {title}
+        {accent ? (
+          <>
+            <br />
+            <span className="text-gradient">{accent}</span>
+          </>
+        ) : null}
       </h2>
       {description ? (
-        <p className="text-base leading-7 text-muted-foreground sm:text-lg">
+        <p
+          className={cn(
+            "mt-5 max-w-xl text-lg text-muted-foreground",
+            align === "center" && "mx-auto"
+          )}
+        >
           {description}
         </p>
       ) : null}

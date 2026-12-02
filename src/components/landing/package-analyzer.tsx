@@ -4,8 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import {
   AlertTriangle,
-  ArrowUpCircle,
-  BarChart2,
+  ArrowRight,
   Check,
   ChevronRight,
   Copy,
@@ -14,15 +13,14 @@ import {
   Glasses,
   Globe,
   Share2,
-  Smartphone,
   Star,
   Tv,
+  Upload,
   X,
 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import {
   Table,
@@ -202,23 +200,23 @@ const HEAVY = new Set(["react-native-video", "react-native-fast-image", "react-n
 // ─── Style maps ───────────────────────────────────────────────────────────────
 
 const STATUS_STYLES: Record<PackageStatus, string> = {
-  Healthy: "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-200",
-  "Needs Review": "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-400/40 dark:bg-amber-400/15 dark:text-amber-200",
-  Deprecated: "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-400/40 dark:bg-rose-400/15 dark:text-rose-200",
-  Archived: "border-orange-200 bg-orange-50 text-orange-700 dark:border-orange-400/40 dark:bg-orange-400/15 dark:text-orange-200",
-  Outdated: "border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-400/40 dark:bg-sky-400/15 dark:text-sky-200",
+  Healthy: "border-transparent bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-200",
+  "Needs Review": "border-transparent bg-amber-50 text-amber-700 dark:bg-amber-400/15 dark:text-amber-200",
+  Deprecated: "border-transparent bg-rose-50 text-rose-700 dark:bg-rose-400/15 dark:text-rose-200",
+  Archived: "border-transparent bg-orange-50 text-orange-700 dark:bg-orange-400/15 dark:text-orange-200",
+  Outdated: "border-transparent bg-sky-50 text-sky-700 dark:bg-sky-400/15 dark:text-sky-200",
 };
 
 const IMPACT_STYLES: Record<BundleImpact, string> = {
-  Low: "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-200",
-  Medium: "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-400/40 dark:bg-amber-400/15 dark:text-amber-200",
-  High: "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-400/40 dark:bg-rose-400/15 dark:text-rose-200",
+  Low: "border-transparent bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-200",
+  Medium: "border-transparent bg-amber-50 text-amber-700 dark:bg-amber-400/15 dark:text-amber-200",
+  High: "border-transparent bg-rose-50 text-rose-700 dark:bg-rose-400/15 dark:text-rose-200",
 };
 
 const RISK_LEVEL_STYLES: Record<RiskLevel, string> = {
-  Low: "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-200",
-  Medium: "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-400/40 dark:bg-amber-400/15 dark:text-amber-200",
-  High: "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-400/40 dark:bg-rose-400/15 dark:text-rose-200",
+  Low: "border-transparent bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-200",
+  Medium: "border-transparent bg-amber-50 text-amber-700 dark:bg-amber-400/15 dark:text-amber-200",
+  High: "border-transparent bg-rose-50 text-rose-700 dark:bg-rose-400/15 dark:text-rose-200",
 };
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -343,7 +341,11 @@ const enrich = (base: PackageInsight, live?: RNDirData): EnrichedInsight => {
   const deathRiskLevel: RiskLevel = deathRiskScore >= 70 ? "High" : deathRiskScore >= 35 ? "Medium" : "Low";
 
   let hs = base.healthScore;
-  if (live.score !== undefined) hs = Math.round((hs + Math.round(live.score * 100)) / 2);
+  if (live.score !== undefined) {
+    // The directory reports scores as 0–1 for some packages and 0–100 for others.
+    const liveScore = clamp(Math.round(live.score <= 1 ? live.score * 100 : live.score), 0, 100);
+    hs = Math.round((hs + liveScore) / 2);
+  }
   if (isUnmaintained) hs = Math.min(hs, 35);
   if (isDeprecated) hs = Math.min(hs, 30);
   if (isArchived) hs = Math.min(hs, 24);
@@ -454,10 +456,10 @@ const buildPolicyChecks = (
 
 const policyStyle = (status: PolicyStatus) =>
   status === "Pass"
-    ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-200"
+    ? "border-transparent bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-200"
     : status === "Warn"
-      ? "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-400/40 dark:bg-amber-400/15 dark:text-amber-200"
-      : "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-400/40 dark:bg-rose-400/15 dark:text-rose-200";
+      ? "border-transparent bg-amber-50 text-amber-700 dark:bg-amber-400/15 dark:text-amber-200"
+      : "border-transparent bg-rose-50 text-rose-700 dark:bg-rose-400/15 dark:text-rose-200";
 
 const buildMigrationRecipes = (analysis: Analysis) =>
   analysis.migrations.map((migration) => ({
@@ -619,7 +621,7 @@ function DeepDivePanel({ pkg, onClose }: { pkg: EnrichedInsight | null; onClose:
   return (
     <>
       <div className={`fixed inset-0 z-40 bg-black/50 backdrop-blur-sm transition-opacity duration-300 ${open ? "opacity-100" : "pointer-events-none opacity-0"}`} onClick={onClose} aria-hidden="true" />
-      <div className={`fixed right-0 top-0 bottom-0 z-50 flex w-full max-w-md flex-col overflow-y-auto border-l border-border/70 bg-card shadow-2xl transition-transform duration-300 ${open ? "translate-x-0" : "translate-x-full"}`} role="dialog" aria-label={pkg ? `Details for ${pkg.name}` : "Package details"}>
+      <div className={`fixed right-0 top-0 bottom-0 z-50 flex w-full max-w-md flex-col overflow-y-auto bg-card shadow-2xl transition-transform duration-300 ${open ? "translate-x-0" : "translate-x-full"}`} role="dialog" aria-label={pkg ? `Details for ${pkg.name}` : "Package details"}>
         {pkg && (
           <>
             <div className="sticky top-0 z-10 flex items-center justify-between border-b border-border/50 bg-card/90 px-5 py-4 backdrop-blur-xl">
@@ -632,19 +634,19 @@ function DeepDivePanel({ pkg, onClose }: { pkg: EnrichedInsight | null; onClose:
 
             <div className="space-y-5 p-5">
               <div className="grid grid-cols-2 gap-3">
-                <div className="rounded-2xl border border-border/70 bg-muted/55 px-4 py-3">
-                  <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Health Score</p>
+                <div className="rounded-2xl bg-muted px-4 py-3">
+                  <p className="text-xs font-medium text-muted-foreground">Health Score</p>
                   <p className="mt-1 text-2xl font-bold text-foreground">{pkg.healthScore}<span className="ml-1 text-sm text-muted-foreground">({pkg.healthGrade})</span></p>
                 </div>
-                <div className="rounded-2xl border border-border/70 bg-muted/55 px-4 py-3">
-                  <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Status</p>
+                <div className="rounded-2xl bg-muted px-4 py-3">
+                  <p className="text-xs font-medium text-muted-foreground">Status</p>
                   <div className="mt-2"><Badge className={STATUS_STYLES[pkg.status]}>{pkg.status}</Badge></div>
                 </div>
               </div>
 
               {pkg.hasLiveData && (
-                <div className="rounded-2xl border border-primary/20 bg-primary/5 p-4 space-y-3">
-                  <p className="text-xs font-semibold uppercase tracking-widest text-primary">Live · React Native Directory</p>
+                <div className="rounded-2xl bg-muted p-4 space-y-3">
+                  <p className="text-xs font-medium text-brand">Live · React Native Directory</p>
                   <div className="grid grid-cols-2 gap-3 text-sm">
                     <div><p className="text-xs text-muted-foreground">Weekly Downloads</p><p className="font-semibold text-foreground">{formatDownloads(pkg.weekDownloads)}</p></div>
                     <div><p className="text-xs text-muted-foreground">GitHub Stars</p><p className="flex items-center gap-1 font-semibold text-foreground"><Star size={12} className="text-amber-500" />{pkg.stars?.toLocaleString() ?? "—"}</p></div>
@@ -662,7 +664,7 @@ function DeepDivePanel({ pkg, onClose }: { pkg: EnrichedInsight | null; onClose:
                 <p className="text-sm font-semibold text-foreground">Compatibility</p>
                 <div className="grid grid-cols-3 gap-2">
                   {[{ label: "New Arch", val: pkg.newArchitecture }, { label: "Expo Compat", val: pkg.expoCompatible }, { label: "Expo Go", val: pkg.expoGo }].map(({ label, val }) => (
-                    <div key={label} className={`flex flex-col items-center gap-1 rounded-2xl border px-2 py-2 text-xs font-medium ${val ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-200" : "border-border/60 bg-muted/40 text-muted-foreground/60"}`}>
+                    <div key={label} className={`flex flex-col items-center gap-1 rounded-2xl border px-2 py-2 text-xs font-medium ${val ? "border-transparent bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-200" : "border-border/60 bg-muted/40 text-muted-foreground/60"}`}>
                       {label}<span>{val ? "✓" : val === undefined ? "—" : "✗"}</span>
                     </div>
                   ))}
@@ -677,7 +679,7 @@ function DeepDivePanel({ pkg, onClose }: { pkg: EnrichedInsight | null; onClose:
                       const key = label.toLowerCase().replace(/os$/, "os") as keyof typeof pkg.platforms;
                       const val = pkg.platforms![key as keyof typeof pkg.platforms];
                       return (
-                        <div key={label} className={`flex flex-col items-center gap-1 rounded-2xl border px-3 py-2 text-xs font-medium ${val ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-200" : "border-border/60 bg-muted/40 text-muted-foreground/60"}`}>
+                        <div key={label} className={`flex flex-col items-center gap-1 rounded-2xl border px-3 py-2 text-xs font-medium ${val ? "border-transparent bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-200" : "border-border/60 bg-muted/40 text-muted-foreground/60"}`}>
                           {label}<span>{val ? "✓" : "—"}</span>
                         </div>
                       );
@@ -686,7 +688,7 @@ function DeepDivePanel({ pkg, onClose }: { pkg: EnrichedInsight | null; onClose:
                 </div>
               )}
 
-              <div className="flex items-center justify-between rounded-2xl border border-border/70 bg-muted/55 px-4 py-3">
+              <div className="flex items-center justify-between rounded-2xl bg-muted px-4 py-3">
                 <span className="text-sm font-medium text-foreground">Bundle Impact</span>
                 <Badge className={IMPACT_STYLES[pkg.bundleImpact]}>{pkg.bundleImpact}</Badge>
               </div>
@@ -695,25 +697,25 @@ function DeepDivePanel({ pkg, onClose }: { pkg: EnrichedInsight | null; onClose:
                 <div className="space-y-2">
                   <p className="text-sm font-semibold text-foreground">Alternatives (RN Directory)</p>
                   {pkg.rnAlternatives.map((alt) => (
-                    <div key={alt} className="flex items-center justify-between rounded-2xl border border-border/70 bg-muted/50 px-3 py-2 text-sm">
-                      <span className="text-primary font-medium">{alt}</span><ChevronRight size={14} className="text-muted-foreground" />
+                    <div key={alt} className="flex items-center justify-between rounded-2xl bg-muted px-3 py-2 text-sm">
+                      <span className="text-brand font-medium">{alt}</span><ChevronRight size={14} className="text-muted-foreground" />
                     </div>
                   ))}
                 </div>
               )}
 
               {pkg.recommendation !== "—" && (
-                <div className="rounded-2xl border border-border/70 bg-muted/50 px-4 py-3">
-                  <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Recommendation</p>
+                <div className="rounded-2xl bg-muted px-4 py-3">
+                  <p className="text-xs font-medium text-muted-foreground">Recommendation</p>
                   <p className="mt-1 text-sm font-medium text-foreground">{pkg.recommendation}</p>
                 </div>
               )}
 
               <div className="flex flex-wrap items-center gap-4">
-                <a href={`https://www.npmjs.com/package/${pkg.name}`} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-sm text-primary hover:underline">
+                <a href={`https://www.npmjs.com/package/${pkg.name}`} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-sm text-brand hover:underline">
                   <ExternalLink size={14} /> View on npm
                 </a>
-                <a href={`https://reactnative.directory/?search=${encodeURIComponent(pkg.name)}`} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-sm text-primary hover:underline">
+                <a href={`https://reactnative.directory/?search=${encodeURIComponent(pkg.name)}`} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-sm text-brand hover:underline">
                   <ExternalLink size={14} /> View on RN Directory
                 </a>
               </div>
@@ -759,7 +761,7 @@ function SortHead({
 function CompareRow({ label, va, vb, better }: { label: string; va: React.ReactNode; vb: React.ReactNode; better?: Better }) {
   return (
     <tr className="border-b border-border/50">
-      <td className="py-2.5 pr-4 text-xs font-semibold uppercase tracking-widest text-muted-foreground whitespace-nowrap">{label}</td>
+      <td className="py-2.5 pr-4 text-xs font-medium text-muted-foreground whitespace-nowrap">{label}</td>
       <td className={`py-2.5 px-3 text-sm text-center font-medium ${better === "a" ? "text-emerald-600 dark:text-emerald-400" : "text-foreground"}`}>{va}</td>
       <td className={`py-2.5 px-3 text-sm text-center font-medium ${better === "b" ? "text-emerald-600 dark:text-emerald-400" : "text-foreground"}`}>{vb}</td>
     </tr>
@@ -827,7 +829,7 @@ function CompareModal({ pkgs, onClose }: { pkgs: [EnrichedInsight, EnrichedInsig
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} aria-hidden="true" />
-      <div className="relative z-10 w-full max-w-2xl overflow-y-auto max-h-[90vh] rounded-3xl border border-border/70 bg-card shadow-2xl">
+      <div className="relative z-10 w-full max-w-2xl overflow-y-auto max-h-[90vh] rounded-[32px] bg-card shadow-2xl">
         <div className="sticky top-0 flex items-center justify-between border-b border-border/50 bg-card/90 px-6 py-4 backdrop-blur-xl">
           <h3 className="font-semibold text-foreground">Package Comparison</h3>
           <button onClick={onClose} className="rounded-full p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground transition" aria-label="Close"><X size={18} /></button>
@@ -836,7 +838,7 @@ function CompareModal({ pkgs, onClose }: { pkgs: [EnrichedInsight, EnrichedInsig
           <table className="w-full">
             <thead>
               <tr className="border-b border-border/50">
-                <th className="pb-3 text-left text-xs font-semibold uppercase tracking-widest text-muted-foreground">Metric</th>
+                <th className="pb-3 text-left text-xs font-medium text-muted-foreground">Metric</th>
                 <th className="pb-3 px-3 text-center text-sm font-semibold text-foreground">{a.name}</th>
                 <th className="pb-3 px-3 text-center text-sm font-semibold text-foreground">{b.name}</th>
               </tr>
@@ -1209,830 +1211,972 @@ export function PackageAnalyzer() {
   const hasDl = topByDl.length > 0;
   const hasPlatform = platformPkgs.length > 0;
 
+  const [section, setSection] = useState<SectionKey>("fix");
+  const [selectedFix, setSelectedFix] = useState<string | null>(null);
+  const [copiedCmd, setCopiedCmd] = useState(false);
+  const reportRef = useRef<HTMLDivElement>(null);
+
+  const loadSample = () => {
+    setInputValue(SAMPLE_PACKAGE_JSON);
+    doAnalyze(SAMPLE_PACKAGE_JSON);
+  };
+
+  const blocking = useMemo(
+    () => enriched.filter((e) => e.isArchived || e.isDeprecated || (e.deathRiskLevel ?? "Low") === "High"),
+    [enriched]
+  );
+  const blockingNames = useMemo(() => new Set(blocking.map((e) => e.name)), [blocking]);
+  const reviewCount = enriched.filter((e) => e.status !== "Healthy" && !blockingNames.has(e.name)).length;
+  const healthyCount = Math.max(0, enriched.length - blocking.length - reviewCount);
+  const newArchReady = enriched.filter((e) => e.newArchitecture).length;
+  const totalSize = enriched.reduce((sum, e) => sum + (e.npmSize ?? 0), 0);
+  const highRisk = useMemo(
+    () => enriched
+      .filter((item) => (item.deathRiskLevel ?? "Low") === "High")
+      .sort((a, b) => (b.deathRiskScore ?? 0) - (a.deathRiskScore ?? 0))
+      .slice(0, 5),
+    [enriched]
+  );
+
+  const activeFix = fixQueue.find((f) => f.id === selectedFix) ?? fixQueue[0] ?? null;
+  const fixDetail = useMemo(() => {
+    if (!activeFix || !analysis) return null;
+    const [kind, ...rest] = activeFix.id.split(":");
+    const key = rest.join(":");
+    if (kind === "upgrade") {
+      return {
+        name: "expo",
+        pkg: enriched.find((e) => e.name === "expo") ?? null,
+        commandLabel: "Upgrade with",
+        command: `npx expo install expo@~${analysis.latestExpoMajor}.0.0`,
+        steps: [
+          "Upgrade one SDK version at a time.",
+          "Run `npx expo-doctor` to check compatibility.",
+          "Follow the official upgrade guide for each step.",
+        ],
+      };
+    }
+    const pkg = enriched.find((e) => e.name === key) ?? null;
+    const alt = DEMO_ALTERNATIVES[key];
+    return {
+      name: key,
+      pkg,
+      commandLabel: "Suggested alternative",
+      command: alt ? `npx expo install ${alt}` : null,
+      steps: MIGRATION_NOTES[key] ?? (alt
+        ? [
+            `Install ${alt} with your package manager.`,
+            `Replace imports from ${key}.`,
+            "Run the app on iOS, Android, and web where supported.",
+          ]
+        : [
+            pkg && pkg.recommendation !== "—" ? `${pkg.recommendation}.` : "Review how this package is used in the app.",
+            "Check the repository for a maintained fork or successor.",
+            "Run the app on each platform after the change.",
+          ]),
+    };
+  }, [activeFix, analysis, enriched]);
+
+  const copyCommand = (text: string) => {
+    if (navigator.clipboard && window.isSecureContext) {
+      void navigator.clipboard.writeText(text).catch(() => {});
+    }
+    setCopiedCmd(true);
+    setTimeout(() => setCopiedCmd(false), 2000);
+  };
+
+  const openReport = () => reportRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+
+  const verdict = !analysis
+    ? null
+    : blocking.length > 0
+      ? { lead: `${blocking.length} ${blocking.length === 1 ? "package blocks" : "packages block"}`, accent: "your upgrade." }
+      : reviewCount > 0
+        ? { lead: `${reviewCount} ${reviewCount === 1 ? "package needs" : "packages need"}`, accent: "a closer look." }
+        : { lead: "Your dependencies", accent: "look healthy." };
+
+  const scoreLabel = !analysis ? "" : analysis.avgHealth >= 80 ? "Healthy" : analysis.avgHealth >= 60 ? "Needs work" : "At risk";
+
+  const sections: { key: SectionKey; label: string; count?: number }[] = [
+    { key: "fix", label: "Fix queue", count: fixQueue.length },
+    { key: "packages", label: "Packages", count: enriched.length },
+    { key: "upgrade", label: "Upgrade path" },
+    { key: "expo", label: "Expo migration", count: analysis?.migrations.length },
+    { key: "risk", label: "Risk", count: analysis?.risks.length },
+    { key: "bundle", label: "Bundle" },
+    { key: "platforms", label: "Platforms" },
+    { key: "policy", label: "PR policy" },
+  ];
+
   return (
-    <section id="analyzer" className="mx-auto max-w-6xl py-12 sm:py-16">
+    <section id="analyzer" className="mx-auto max-w-6xl scroll-mt-28">
 
-      {/* Upload + Overview */}
-      <div className="grid gap-10 lg:grid-cols-[1.1fr_1fr]">
-        <Card className="ai-panel border-border/70 bg-card/90">
-          <CardHeader><CardTitle className="text-xl">Upload package.json</CardTitle></CardHeader>
-          <CardContent className="space-y-5">
-            <Tabs defaultValue="upload">
-              <TabsList className="w-full">
-                <TabsTrigger value="upload" className="w-full">Drag & Drop</TabsTrigger>
-                <TabsTrigger value="github" className="w-full">GitHub</TabsTrigger>
-                <TabsTrigger value="paste" className="w-full">Paste JSON</TabsTrigger>
-                <TabsTrigger value="lockfile" className="w-full">Lock File</TabsTrigger>
-              </TabsList>
+      {/* Input card */}
+      <Tabs defaultValue="paste" className="glass mx-auto max-w-[1040px] gap-0 rounded-[32px] p-3 sm:p-4">
+        <div className="flex justify-center pb-4 pt-1">
+          <TabsList className="max-w-full justify-start [scrollbar-width:none]">
+            <TabsTrigger value="paste">Paste JSON</TabsTrigger>
+            <TabsTrigger value="upload">Upload file</TabsTrigger>
+            <TabsTrigger value="github">GitHub repo</TabsTrigger>
+            <TabsTrigger value="lockfile">Lock file</TabsTrigger>
+          </TabsList>
+        </div>
 
-              <TabsContent value="upload" className="mt-4 space-y-4">
-                <div
-                  className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-3xl border border-dashed px-6 py-10 text-center transition ${isDragging ? "border-primary/80 bg-primary/10" : "border-border/80 bg-muted/55"}`}
-                  role="button" tabIndex={0}
-                  onClick={() => fileRef.current?.click()}
-                  onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
-                  onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileRef.current?.click(); } }}
-                  onDragLeave={() => setIsDragging(false)}
-                  onDrop={(e) => { e.preventDefault(); setIsDragging(false); const f = e.dataTransfer.files?.[0]; if (f) void handleFile(f); }}
+        <div className="grid gap-4 lg:grid-cols-2">
+          <div className="min-w-0">
+            <TabsContent value="paste" className="flex h-full flex-col gap-3.5 rounded-[22px] bg-[#121114] p-5 text-[#e9e9ee]">
+              <div className="flex items-center justify-between text-[13px] text-[#a3a3ad]">
+                <label htmlFor="package-json-input" className="font-mono">package.json</label>
+                <span aria-hidden="true" className="flex gap-1.5">
+                  <span className="size-[9px] rounded-full bg-[#3a3a42]" />
+                  <span className="size-[9px] rounded-full bg-[#3a3a42]" />
+                  <span className="size-[9px] rounded-full bg-[#3a3a42]" />
+                </span>
+              </div>
+              <textarea
+                id="package-json-input"
+                value={inputValue}
+                onChange={(e) => setInputValue(e.target.value)}
+                placeholder={'{\n  "dependencies": {\n    "expo": "~52.0.0"\n  }\n}'}
+                spellCheck={false}
+                className="min-h-[280px] flex-1 resize-y bg-transparent font-mono text-[13px] leading-[1.85] text-[#e9e9ee] outline-none placeholder:text-[#6a6a74]"
+              />
+              <div className="flex flex-wrap gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => doAnalyze(inputValue)}
+                  className="flex min-h-[50px] flex-1 items-center justify-center gap-2 rounded-[14px] bg-white px-5 font-medium text-[#121114] transition hover:bg-white/90"
                 >
-                  <p className="text-sm font-semibold text-foreground">Drag & Drop or Browse File</p>
-                  <p className="text-xs text-muted-foreground">Supports package.json only</p>
-                  <Button variant="outline" size="sm" className="mt-2">Browse file</Button>
-                  <Input ref={fileRef} type="file" accept="application/json" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) void handleFile(f); }} />
-                </div>
-                <Button variant="outline" size="sm" className="w-full" onClick={() => { setInputValue(SAMPLE_PACKAGE_JSON); doAnalyze(SAMPLE_PACKAGE_JSON); }}>
-                  Load Sample package.json
-                </Button>
-              </TabsContent>
+                  Analyze dependencies <ArrowRight size={16} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  onClick={loadSample}
+                  className="min-h-[50px] rounded-[14px] bg-white/10 px-5 font-medium text-white transition hover:bg-white/15"
+                >
+                  Load sample
+                </button>
+              </div>
+            </TabsContent>
 
-              <TabsContent value="github" className="mt-4 space-y-4">
-                <div className="space-y-2">
-                  <Input
-                    value={githubUrl}
-                    onChange={(e) => setGithubUrl(e.target.value)}
-                    onKeyDown={(e) => { if (e.key === "Enter") void importFromGitHub(); }}
-                    placeholder="https://github.com/owner/repo"
-                  />
-                  <p className="text-xs text-muted-foreground">
-                    Imports package.json from GitHub and loads package-lock.json when available.
+            <TabsContent value="upload" className={PANE}>
+              <div
+                className={`flex flex-1 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border border-dashed px-6 py-12 text-center transition ${isDragging ? "border-brand bg-brand/10" : "border-input bg-muted"}`}
+                role="button" tabIndex={0}
+                onClick={() => fileRef.current?.click()}
+                onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
+                onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileRef.current?.click(); } }}
+                onDragLeave={() => setIsDragging(false)}
+                onDrop={(e) => { e.preventDefault(); setIsDragging(false); const f = e.dataTransfer.files?.[0]; if (f) void handleFile(f); }}
+              >
+                <Upload size={22} className="text-brand" aria-hidden="true" />
+                <p className="mt-2 font-semibold text-foreground">Drop your package.json here</p>
+                <p className="text-sm text-muted-foreground">or browse for the file</p>
+                <Input ref={fileRef} type="file" accept="application/json" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) void handleFile(f); }} />
+              </div>
+              <Button variant="outline" onClick={loadSample}>Load sample package.json</Button>
+            </TabsContent>
+
+            <TabsContent value="github" className={PANE}>
+              <div>
+                <h3 className="text-lg font-semibold tracking-tight text-foreground">Import from GitHub</h3>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Reads package.json from the repository and loads package-lock.json when it exists.
+                </p>
+              </div>
+              <Input
+                value={githubUrl}
+                onChange={(e) => setGithubUrl(e.target.value)}
+                onKeyDown={(e) => { if (e.key === "Enter") void importFromGitHub(); }}
+                placeholder="https://github.com/owner/repo"
+                aria-label="GitHub repository URL"
+              />
+              <Button className="self-start" onClick={() => void importFromGitHub()} disabled={githubLoading}>
+                {githubLoading ? "Importing…" : "Import repository"}
+              </Button>
+              {githubError && <p className="text-sm text-rose-600 dark:text-rose-300">{githubError}</p>}
+              {githubImport && (
+                <div className={ROW}>
+                  <p className="font-semibold text-foreground">Imported {githubImport.owner}/{githubImport.repo}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Ref: {githubImport.branch} · {githubImport.packageJson.path}
+                    {githubImport.lockfile ? ` · ${githubImport.lockfile.path}` : " · no lockfile found"}
                   </p>
                 </div>
-                <Button size="sm" onClick={() => void importFromGitHub()} disabled={githubLoading}>
-                  {githubLoading ? "Importing..." : "Import repository"}
-                </Button>
-                {githubError && <p className="text-sm text-rose-500">{githubError}</p>}
-                {githubImport && (
-                  <div className="rounded-2xl border border-border/70 bg-muted/55 px-4 py-3 text-sm">
-                    <p className="font-semibold text-foreground">
-                      Imported {githubImport.owner}/{githubImport.repo}
-                    </p>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      Ref: {githubImport.branch} · {githubImport.packageJson.path}
-                      {githubImport.lockfile ? ` · ${githubImport.lockfile.path}` : " · no lockfile found"}
+              )}
+            </TabsContent>
+
+            <TabsContent value="lockfile" className={PANE}>
+              <div>
+                <h3 className="text-lg font-semibold tracking-tight text-foreground">Add a lock file</h3>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Paste <code className="font-mono">package-lock.json</code> (npm v7+) to see resolved versions next to declared ones.
+                </p>
+              </div>
+              <Textarea value={lockValue} onChange={(e) => setLockValue(e.target.value)} placeholder="Paste package-lock.json here…" rows={8} className="max-h-64 flex-1 font-mono text-xs" aria-label="package-lock.json contents" />
+              <div className="flex flex-wrap items-center gap-2.5">
+                <Button onClick={() => handleLock(lockValue)} disabled={!lockValue.trim()}>Parse lock file</Button>
+                <Button variant="outline" onClick={() => lockRef.current?.click()}>Browse</Button>
+                <Input ref={lockRef} type="file" accept="application/json,.lock" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (!f) return; void f.text().then((t) => { setLockValue(t); handleLock(t); }); }} />
+              </div>
+              {lockError && <p className="text-sm text-rose-600 dark:text-rose-300">{lockError}</p>}
+              {hasResolved && <p className="text-sm text-emerald-700 dark:text-emerald-300">Loaded {Object.keys(resolvedVers).length} resolved versions.</p>}
+            </TabsContent>
+          </div>
+
+          {/* Live preview */}
+          <div className="flex min-h-[380px] min-w-0 flex-col gap-4 rounded-[22px] bg-card p-5 ring-1 ring-foreground/[0.06] sm:p-6">
+            {!analysis || !verdict ? (
+              <>
+                <p className="eyebrow">Your report</p>
+                <div>
+                  <h3 className="text-2xl font-semibold tracking-[-0.03em] text-foreground">Results show up here</h3>
+                  <p className="mt-2 text-muted-foreground">
+                    Paste a package.json, or load the sample project to see a full report.
+                  </p>
+                </div>
+                <ul className="flex flex-col gap-2 text-sm text-foreground">
+                  {["Health score and risk level", "Archived, deprecated, and unmaintained packages", "Expo replacements with migration steps", "New Architecture and platform support"].map((line) => (
+                    <li key={line} className={`${ROW} flex items-center gap-3`}>
+                      <Check size={15} className="shrink-0 text-brand" aria-hidden="true" />{line}
+                    </li>
+                  ))}
+                </ul>
+                <Button variant="outline" className="mt-auto self-start" onClick={loadSample}>Load sample project</Button>
+              </>
+            ) : (
+              <>
+                <div className="flex items-center gap-4">
+                  <ScoreRing score={analysis.avgHealth} size={64} />
+                  <div className="min-w-0">
+                    <p className="text-[19px] font-semibold leading-tight tracking-[-0.02em] text-foreground">{verdict.lead} {verdict.accent}</p>
+                    <p className="mt-0.5 text-sm text-muted-foreground">
+                      {enriched.length} dependencies checked
+                      {loadingLive && <span className="ml-2 animate-pulse text-brand">Fetching live data…</span>}
                     </p>
                   </div>
-                )}
-              </TabsContent>
-
-              <TabsContent value="paste" className="mt-4 space-y-4">
-                <Textarea value={inputValue} onChange={(e) => setInputValue(e.target.value)} placeholder="Paste your package.json here…" rows={12} className="font-mono text-xs" />
-                <div className="flex flex-wrap gap-3">
-                  <Button size="sm" onClick={() => doAnalyze(inputValue)}>Analyze package.json</Button>
-                  <Button variant="outline" size="sm" onClick={() => { setInputValue(SAMPLE_PACKAGE_JSON); doAnalyze(SAMPLE_PACKAGE_JSON); }}>Load Sample</Button>
                 </div>
-              </TabsContent>
-
-              <TabsContent value="lockfile" className="mt-4 space-y-4">
-                <p className="text-xs text-muted-foreground">Paste <code className="font-mono">package-lock.json</code> (npm v7+) to see resolved versions alongside declared versions.</p>
-                <Textarea value={lockValue} onChange={(e) => setLockValue(e.target.value)} placeholder="Paste package-lock.json here…" rows={10} className="font-mono text-xs" />
-                <div className="flex items-center gap-3">
-                  <Button size="sm" onClick={() => handleLock(lockValue)} disabled={!lockValue.trim()}>Parse Lock File</Button>
-                  <Button variant="outline" size="sm" onClick={() => lockRef.current?.click()}>Browse</Button>
-                  <Input ref={lockRef} type="file" accept="application/json,.lock" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (!f) return; void f.text().then((t) => { setLockValue(t); handleLock(t); }); }} />
+                <div className="flex flex-col gap-2">
+                  {fixQueue.slice(0, 3).map((item) => (
+                    <div key={item.id} className={`${ROW} flex items-center gap-3`}>
+                      <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">{item.title}</span>
+                      <Badge className={RISK_LEVEL_STYLES[item.impact]}>{item.impact}</Badge>
+                    </div>
+                  ))}
+                  {fixQueue.length === 0 && <p className={`${ROW} text-sm text-muted-foreground`}>No fixes queued. This project looks calm.</p>}
                 </div>
-                {lockError && <p className="text-sm text-rose-500">{lockError}</p>}
-                {hasResolved && <p className="text-sm text-emerald-600 dark:text-emerald-400">✓ Loaded {Object.keys(resolvedVers).length} resolved versions.</p>}
-              </TabsContent>
-            </Tabs>
-            {error && <p className="text-sm text-rose-500">{error}</p>}
-          </CardContent>
-        </Card>
-
-        <Card className="ai-panel border-border/70 bg-card/90">
-          <CardHeader className="flex flex-row items-center justify-between">
-            <CardTitle className="text-xl">Project Overview</CardTitle>
-            {loadingLive && <span className="flex items-center gap-1.5 text-xs text-primary animate-pulse"><span className="h-2 w-2 rounded-full bg-primary animate-pulse" />Fetching live data…</span>}
-          </CardHeader>
-          <CardContent className="grid gap-4 sm:grid-cols-2">
-            {!analysis ? (
-              <div className="rounded-3xl border border-border/70 bg-muted/55 px-4 py-6 text-sm text-muted-foreground sm:col-span-2">Upload or paste a valid package.json file to generate insights.</div>
-            ) : (
-              [
-                { label: "Dependencies", value: analysis.depCount },
-                { label: "Dev Dependencies", value: analysis.devDepCount },
-                { label: "Health Score", value: `${analysis.avgHealth}/100` },
-                { label: "Dependency Death Risk", value: `${deathChecker.avgRisk}/100 (${deathChecker.riskLevel})` },
-                { label: "Health Report", value: `${deathChecker.healthScore}/100` },
-                { label: "Expo Compatibility", value: `${analysis.expoCompatPct}%` },
-                { label: "New Architecture Ready", value: `${analysis.newArchPct}%` },
-              ].map(({ label, value }) => (
-                <div key={label} className="rounded-3xl border border-border/70 bg-muted/55 px-4 py-4">
-                  <p className="text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">{label}</p>
-                  <p className="mt-2 text-2xl font-semibold text-foreground">{value}</p>
-                </div>
-              ))
+                <button type="button" onClick={openReport} className="mt-auto flex min-h-11 items-center gap-1.5 self-start text-sm font-medium text-brand hover:underline">
+                  Open the full report <ArrowRight size={15} aria-hidden="true" />
+                </button>
+              </>
             )}
-          </CardContent>
-        </Card>
-      </div>
+          </div>
+        </div>
+        {error && <p className="px-2 pt-3 text-sm text-rose-600 dark:text-rose-300">{error}</p>}
+      </Tabs>
 
-      <Card className="ai-panel mt-8 border-border/70 bg-card/90">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-xl">
-            <AlertTriangle size={20} className="text-amber-500" />
-            Will This Package Survive?
-          </CardTitle>
-          <p className="text-sm text-muted-foreground">Paste an npm package name to check release recency, bus factor, contributors, and risk level.</p>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex flex-col gap-3 sm:flex-row">
+      {/* Report */}
+      {analysis && verdict && (
+        <div ref={reportRef} id="report" className="scroll-mt-28 pt-24">
+          <div className="flex flex-wrap items-center gap-x-14 gap-y-10">
+            <div className="min-w-0 flex-[999_1_480px]">
+              <p className="eyebrow">Health report</p>
+              <h2 className="display mt-4 text-[clamp(2.75rem,5.8vw,4.75rem)] text-foreground">
+                {verdict.lead}
+                <br />
+                <span className="text-gradient">{verdict.accent}</span>
+              </h2>
+              <p className="mt-6 max-w-lg text-lg text-muted-foreground">
+                {analysis.projectType === "Unknown" ? "Project type not detected" : `${analysis.projectType} project`}
+                {analysis.expoUpgradeNeeded ? `, Expo SDK ${analysis.expoInstalledMajor} to ${analysis.latestExpoMajor}` : ""}
+                . {analysis.depCount} dependencies and {analysis.devDepCount} dev dependencies checked.
+              </p>
+              <div className="mt-7 flex flex-wrap gap-2.5">
+                <Button onClick={share}>
+                  {copied ? <><Check size={15} />Link copied</> : <><Share2 size={15} />Share report</>}
+                </Button>
+                <Button variant="outline" onClick={exportMd}><Download size={15} />Export Markdown</Button>
+              </div>
+            </div>
+
+            <div className="glass flex min-w-0 flex-[1_1_340px] flex-col gap-5 rounded-[32px] p-7">
+              <div className="flex items-center gap-5">
+                <ScoreRing score={analysis.avgHealth} />
+                <div>
+                  <p className="text-sm text-muted-foreground">Health score</p>
+                  <p className="text-[22px] font-semibold tracking-[-0.02em] text-foreground">{scoreLabel}</p>
+                  <p className="text-sm text-muted-foreground">Grade {grade(analysis.avgHealth)} · {enriched.length} packages</p>
+                </div>
+              </div>
+              <div className="flex flex-col gap-2.5">
+                <div role="img" aria-label={`${blocking.length} blocking, ${reviewCount} to review, ${healthyCount} healthy`} className="flex h-2.5 gap-[3px]">
+                  {blocking.length > 0 && <span className="rounded-full bg-rose-500" style={{ flex: blocking.length }} />}
+                  {reviewCount > 0 && <span className="rounded-full bg-amber-500" style={{ flex: reviewCount }} />}
+                  {healthyCount > 0 && <span className="rounded-full bg-emerald-300 dark:bg-emerald-700" style={{ flex: healthyCount }} />}
+                </div>
+                <div className="flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-muted-foreground">
+                  <span className="flex items-center gap-1.5"><span aria-hidden="true" className="size-2 rounded-full bg-rose-500" />{blocking.length} blocking</span>
+                  <span className="flex items-center gap-1.5"><span aria-hidden="true" className="size-2 rounded-full bg-amber-500" />{reviewCount} to review</span>
+                  <span className="flex items-center gap-1.5"><span aria-hidden="true" className="size-2 rounded-full bg-emerald-300 dark:bg-emerald-700" />{healthyCount} healthy</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <StatTile label="Blocking issues" value={blocking.length} note="Fix before upgrading" tone={blocking.length > 0 ? "bad" : undefined} />
+            <StatTile label="New Architecture ready" value={newArchReady} unit={`of ${enriched.length}`} note={`${enriched.length - newArchReady} not ready`} />
+            <StatTile label="Expo replacements" value={analysis.migrations.length} note="Packages with an Expo module" />
+            <StatTile
+              label="Install size"
+              value={totalSize > 0 ? formatBytes(totalSize) : "—"}
+              note={totalSize > 0 ? "Sum of npm package sizes" : loadingLive ? "Fetching live data…" : "No live size data"}
+            />
+          </div>
+
+          <nav aria-label="Report sections" className="mt-8 flex w-fit max-w-full flex-wrap gap-1 rounded-[26px] bg-muted p-[5px] text-sm font-medium">
+            {sections.map((s) => (
+              <button
+                key={s.key}
+                type="button"
+                onClick={() => setSection(s.key)}
+                aria-current={section === s.key ? "page" : undefined}
+                className={`flex min-h-10 items-center gap-2 rounded-full px-4 transition-colors ${section === s.key ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
+              >
+                {s.label}
+                {s.count !== undefined && <span className="text-xs opacity-70">{s.count}</span>}
+              </button>
+            ))}
+          </nav>
+
+          <div className="mt-5">
+            {/* ── Fix queue ── */}
+            {section === "fix" && (
+              <div className="flex flex-wrap items-stretch gap-5">
+                <div className={`${PANEL} min-w-0 flex-[999_1_520px] !px-4`}>
+                  <PanelHead className="px-3" title="Fix queue" note="Ordered by impact on the upgrade.">
+                    <span className="text-sm text-muted-foreground">{completedFixes.size}/{fixQueue.length} done</span>
+                  </PanelHead>
+                  {fixQueue.length === 0 ? (
+                    <p className="px-3 text-muted-foreground">No fixes queued. This project looks calm.</p>
+                  ) : (
+                    <div className="flex flex-col gap-1">
+                      {fixQueue.map((item) => {
+                        const done = completedFixes.has(item.id);
+                        const active = activeFix?.id === item.id;
+                        return (
+                          <div key={item.id} className={`flex items-center gap-1 rounded-[18px] pl-2 transition-colors ${active ? "bg-muted ring-1 ring-foreground/[0.06]" : "hover:bg-muted/60"}`}>
+                            <button
+                              type="button"
+                              onClick={() => toggleFix(item.id)}
+                              aria-label={done ? `Mark ${item.title} as not done` : `Mark ${item.title} as done`}
+                              aria-pressed={done}
+                              className="flex size-11 shrink-0 items-center justify-center"
+                            >
+                              <span className={`flex size-5 items-center justify-center rounded-md border ${done ? "border-emerald-500 bg-emerald-500 text-white" : "border-input bg-background"}`}>
+                                {done && <Check size={13} />}
+                              </span>
+                            </button>
+                            <button type="button" onClick={() => setSelectedFix(item.id)} aria-pressed={active} className="flex min-h-[68px] min-w-0 flex-1 items-center gap-4 py-3 pr-4 text-left">
+                              <span className="min-w-0 flex-1">
+                                <span className={`block truncate text-[15px] font-medium ${done ? "text-muted-foreground line-through" : "text-foreground"}`}>{item.title}</span>
+                                <span className="mt-0.5 block text-[13px] text-muted-foreground">{item.detail}</span>
+                              </span>
+                              <Badge className={RISK_LEVEL_STYLES[item.impact]}>{item.impact}</Badge>
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+
+                {activeFix && fixDetail && (
+                  <aside aria-label="Fix detail" className="aurora-dark flex min-w-0 flex-[1_1_340px] flex-col gap-5 rounded-[32px] px-7 pb-7 pt-8">
+                    <div>
+                      <Badge className={RISK_DARK[activeFix.impact]}>{activeFix.impact} impact</Badge>
+                      <h3 className="mt-3.5 text-[26px] font-semibold leading-[1.15] tracking-[-0.03em]">{activeFix.title}</h3>
+                      {fixDetail.pkg && (
+                        <p className="mt-1.5 break-words font-mono text-[13px] text-[#c9c9d2]">{fixDetail.pkg.name} {fixDetail.pkg.version} · {fixDetail.pkg.status}</p>
+                      )}
+                    </div>
+                    <p className="text-[#c9c9d2]">{activeFix.detail}</p>
+                    {fixDetail.command && (
+                      <div className="flex flex-col gap-2">
+                        <p className="text-[13px] text-[#c9c9d2]">{fixDetail.commandLabel}</p>
+                        <div className="flex items-center gap-2 rounded-2xl border border-white/15 bg-white/[0.08] py-1.5 pl-4 pr-1.5">
+                          <code className="min-w-0 flex-1 break-words font-mono text-[12.5px]">{fixDetail.command}</code>
+                          <button type="button" onClick={() => copyCommand(fixDetail.command!)} aria-label="Copy command" className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-white/[0.12] transition hover:bg-white/20">
+                            {copiedCmd ? <Check size={15} /> : <Copy size={15} />}
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                    <div className="flex flex-col gap-3">
+                      <p className="text-[13px] text-[#c9c9d2]">Steps</p>
+                      <ol className="flex flex-col gap-3">
+                        {fixDetail.steps.map((step, i) => (
+                          <li key={step} className="flex items-start gap-3">
+                            <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-white/15 text-xs font-semibold">{i + 1}</span>
+                            <span className="min-w-0 flex-1">{inlineCode(step)}</span>
+                          </li>
+                        ))}
+                      </ol>
+                    </div>
+                    <div className="mt-auto flex flex-col gap-2.5 pt-2">
+                      <button type="button" onClick={() => toggleFix(activeFix.id)} className="min-h-[52px] rounded-2xl bg-white font-medium text-[#121114] transition hover:bg-white/90">
+                        {completedFixes.has(activeFix.id) ? "Mark as not fixed" : "Mark as fixed"}
+                      </button>
+                      {fixDetail.pkg && (
+                        <button type="button" onClick={() => setSelectedPkg(fixDetail.pkg)} className="min-h-11 rounded-2xl bg-white/10 text-sm font-medium transition hover:bg-white/15">
+                          View package details
+                        </button>
+                      )}
+                    </div>
+                  </aside>
+                )}
+              </div>
+            )}
+
+            {/* ── Packages ── */}
+            {section === "packages" && (
+              <div className={PANEL}>
+                <PanelHead title="Packages" note="Select a row for full details. Tick two packages to compare them.">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {compareSet.size === 1 && <span className="text-xs text-muted-foreground">Select 1 more to compare</span>}
+                    {compareSet.size > 0 && <Button variant="ghost" size="sm" onClick={() => setCompareSet(new Set())}>Clear ({compareSet.size}/2)</Button>}
+                    {compareSet.size === 2 && <Button size="sm" onClick={() => setShowCompare(true)}>Compare</Button>}
+                  </div>
+                </PanelHead>
+                <div className="mb-4 flex flex-wrap items-center gap-3">
+                  <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search packages…" aria-label="Search packages" className="max-w-xs" />
+                  <div className="flex flex-wrap gap-1.5">
+                    {[{ key: "all", label: "All" }, { key: "deps", label: "Dependencies" }, { key: "devDeps", label: "Dev" }, { key: "issues", label: "Issues" }].map(({ key, label }) => (
+                      <button key={key} type="button" onClick={() => setTableTab(key)} className={`min-h-9 rounded-full px-3.5 text-[13px] font-medium transition ${tableTab === key ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"}`}>{label}</button>
+                    ))}
+                  </div>
+                  <span className="ml-auto text-xs text-muted-foreground">
+                    {loadingLive ? "Fetching live data…" : `${enriched.filter((e) => e.hasLiveData).length} of ${enriched.length} with live data`}
+                  </span>
+                </div>
+                <div className="overflow-x-auto rounded-2xl ring-1 ring-border">
+                  <Table>
+                    <TableHeader>
+                      <TableRow className="bg-muted/60">
+                        <TableHead className="w-8" />
+                        <SortHead col="name" label="Package" sortCol={sortCol} setSortCol={setSortCol} />
+                        <TableHead>Version</TableHead>
+                        {hasResolved && <TableHead>Resolved</TableHead>}
+                        <TableHead>Type</TableHead>
+                        <SortHead col="healthScore" label="Health" sortCol={sortCol} setSortCol={setSortCol} />
+                        <SortHead col="status" label="Status" sortCol={sortCol} setSortCol={setSortCol} />
+                        <TableHead>Death risk</TableHead>
+                        <TableHead>New Arch</TableHead>
+                        <TableHead>Expo Go</TableHead>
+                        <TableHead>Bundle</TableHead>
+                        {hasSize && <TableHead>npm size</TableHead>}
+                        {hasDl && <TableHead>Downloads</TableHead>}
+                        {hasDl && <TableHead>Last release</TableHead>}
+                        <TableHead>Recommendation</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {filtered.map((item) => (
+                        <TableRow key={item.name} className="cursor-pointer transition-colors hover:bg-muted/50" onClick={() => setSelectedPkg(item)}>
+                          <TableCell onClick={(e) => { e.stopPropagation(); toggleCompare(item.name); }}>
+                            <input type="checkbox" readOnly checked={compareSet.has(item.name)} className="size-4 cursor-pointer accent-[#0d9488]" aria-label={`Compare ${item.name}`} />
+                          </TableCell>
+                          <TableCell className="font-mono text-[13px] font-medium text-foreground">{item.name}</TableCell>
+                          <TableCell className="font-mono text-xs text-muted-foreground">{item.version}</TableCell>
+                          {hasResolved && <TableCell className="font-mono text-xs text-muted-foreground">{resolvedVers[item.name] ?? "—"}</TableCell>}
+                          <TableCell className="text-xs text-muted-foreground">{item.category === "Dev Dependency" ? "Dev" : "Dep"}</TableCell>
+                          <TableCell>{item.healthScore} <span className="text-xs text-muted-foreground">({item.healthGrade})</span></TableCell>
+                          <TableCell><Badge className={STATUS_STYLES[item.status]}>{item.status}</Badge></TableCell>
+                          <TableCell><Badge className={RISK_LEVEL_STYLES[item.deathRiskLevel ?? "Low"]}>{item.deathRiskScore ?? 0}/100</Badge></TableCell>
+                          <TableCell><YesNo value={item.newArchitecture} /></TableCell>
+                          <TableCell><YesNo value={item.hasLiveData ? !!item.expoGo : undefined} /></TableCell>
+                          <TableCell><Badge className={IMPACT_STYLES[item.bundleImpact]}>{item.bundleImpact}</Badge></TableCell>
+                          {hasSize && <TableCell className="text-xs text-muted-foreground">{formatBytes(item.npmSize)}</TableCell>}
+                          {hasDl && <TableCell className="text-xs text-muted-foreground">{formatDownloads(item.weekDownloads)}</TableCell>}
+                          {hasDl && <TableCell className="text-xs text-muted-foreground">{formatRelativeDate(item.lastRelease)}</TableCell>}
+                          <TableCell className="text-xs text-muted-foreground">{item.recommendation}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                  {filtered.length === 0 && <p className="py-8 text-center text-sm text-muted-foreground">No packages match your search.</p>}
+                </div>
+              </div>
+            )}
+
+            {/* ── Upgrade path ── */}
+            {section === "upgrade" && (
+              <div className="grid gap-5 lg:grid-cols-2">
+                <div className={PANEL}>
+                  <PanelHead title="Upgrade path" note="Step-by-step route for Expo SDK and React Native." />
+                  {analysis.projectType === "Expo" && (() => {
+                    const from = analysis.expoInstalledMajor;
+                    const to = analysis.latestExpoMajor;
+                    const isLatest = from !== null && from >= to;
+                    const upgradeUrl = from ? `https://docs.expo.dev/bare/upgrade/?fromSdk=${from}&toSdk=${to}` : "https://docs.expo.dev/workflow/upgrading-expo-sdk-walkthrough/";
+                    return (
+                      <UpgradeCard
+                        name="Expo SDK"
+                        from={from ? `SDK ${from}` : "Not detected"}
+                        to={`SDK ${to}`}
+                        isLatest={isLatest}
+                        href={upgradeUrl}
+                        linkLabel={isLatest ? "View changelog" : "Open upgrade guide"}
+                        steps={!isLatest && from ? [`Run \`npx expo install expo@~${to}.0.0\`.`, "Run `npx expo-doctor` to check compatibility.", "Follow the official upgrade guide."] : []}
+                      />
+                    );
+                  })()}
+                  {analysis.projectType === "React Native" && (() => {
+                    const fromRaw = analysis.rnVersionRaw?.replace(/[^0-9.]/g, "");
+                    const isLatest = fromRaw === latestRn;
+                    const upgradeUrl = fromRaw
+                      ? `https://react-native-community.github.io/upgrade-helper/?from=${fromRaw}&to=${latestRn}`
+                      : "https://react-native-community.github.io/upgrade-helper/";
+                    return (
+                      <UpgradeCard
+                        name="React Native"
+                        from={fromRaw ? `v${fromRaw}` : "Not detected"}
+                        to={`v${latestRn}`}
+                        isLatest={isLatest}
+                        href={upgradeUrl}
+                        linkLabel="Open Upgrade Helper"
+                        steps={!isLatest && fromRaw ? ["Use the Upgrade Helper to see every file diff.", "Run `npx react-native upgrade` or apply the diffs by hand.", "Update native iOS and Android files as the diff instructs."] : []}
+                      />
+                    );
+                  })()}
+                  {analysis.projectType === "Unknown" && (
+                    <p className="text-muted-foreground">
+                      Could not detect an Expo or React Native version. Add <code className="font-mono">expo</code> or <code className="font-mono">react-native</code> to dependencies.
+                    </p>
+                  )}
+                </div>
+
+                <div className={PANEL}>
+                  <PanelHead title="Upgrade blockers" note="Packages most likely to slow the upgrade down." />
+                  <div className="flex flex-col gap-2">
+                    {upgradeBlockers.length === 0 ? (
+                      <p className="text-muted-foreground">No obvious upgrade blockers detected.</p>
+                    ) : upgradeBlockers.map((item) => (
+                      <button key={item.name} type="button" onClick={() => setSelectedPkg(item)} className={`${ROW} flex w-full items-center justify-between gap-3 text-left transition hover:bg-foreground/[0.07]`}>
+                        <span className="min-w-0">
+                          <span className="block truncate font-mono text-[13px] font-medium text-foreground">{item.name}</span>
+                          <span className="mt-0.5 block text-xs text-muted-foreground">
+                            {item.isArchived ? "Archived" : item.isDeprecated ? "Deprecated" : !item.newArchitecture ? "New Architecture needs review" : item.status}
+                          </span>
+                        </span>
+                        <Badge className={RISK_LEVEL_STYLES[item.deathRiskLevel ?? "Low"]}>{item.deathRiskScore ?? 0}/100</Badge>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* ── Expo migration ── */}
+            {section === "expo" && (
+              <div className={PANEL}>
+                <PanelHead title="Expo migration" note="Packages with an Expo module that can replace them." />
+                {migrationRecipes.length === 0 ? (
+                  <p className="text-muted-foreground">No Expo migration opportunities detected.</p>
+                ) : (
+                  <div className="grid gap-4 lg:grid-cols-2">
+                    {migrationRecipes.map((recipe) => (
+                      <div key={recipe.current} className="rounded-3xl bg-muted p-5">
+                        <p className="break-words font-mono text-[13px] font-medium text-foreground">
+                          {recipe.current} <span className="text-muted-foreground">→</span> <span className="text-brand">{recipe.alternative}</span>
+                        </p>
+                        <ol className="mt-4 flex flex-col gap-2.5">
+                          {recipe.steps.map((step, i) => (
+                            <li key={step} className="flex items-start gap-3 text-sm text-muted-foreground">
+                              <span className="flex size-[22px] shrink-0 items-center justify-center rounded-full bg-background text-xs font-semibold text-foreground">{i + 1}</span>
+                              <span className="min-w-0 flex-1">{inlineCode(step)}</span>
+                            </li>
+                          ))}
+                        </ol>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* ── Risk ── */}
+            {section === "risk" && (
+              <div className="flex flex-col gap-5">
+                <div className={PANEL}>
+                  <PanelHead title="Dependency death check" note="Archived, unmaintained, and deprecated packages across the project.">
+                    <Badge className={RISK_LEVEL_STYLES[deathChecker.riskLevel]}>{deathChecker.riskLevel} risk</Badge>
+                  </PanelHead>
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    <StatTile small label="Archived" value={deathChecker.archived} />
+                    <StatTile small label="Unmaintained" value={deathChecker.unmaintained} />
+                    <StatTile small label="Deprecated" value={deathChecker.deprecated} />
+                    <StatTile small label="Risk score" value={deathChecker.avgRisk} unit="/ 100" />
+                  </div>
+                  {highRisk.length > 0 && (
+                    <div className="mt-5 flex flex-col gap-2">
+                      <p className="text-sm font-semibold text-foreground">Highest risk</p>
+                      {highRisk.map((item) => (
+                        <button key={item.name} type="button" onClick={() => setSelectedPkg(item)} className={`${ROW} flex w-full items-center justify-between gap-3 text-left transition hover:bg-foreground/[0.07]`}>
+                          <span className="truncate font-mono text-[13px] font-medium text-foreground">{item.name}</span>
+                          <Badge className={RISK_LEVEL_STYLES[item.deathRiskLevel ?? "Low"]}>{item.deathRiskScore ?? 0}/100</Badge>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div className="grid gap-5 lg:grid-cols-2">
+                  <div className={PANEL}>
+                    <PanelHead title="Risk detection" />
+                    <div className="flex flex-col gap-2">
+                      {analysis.risks.length === 0 ? (
+                        <p className="text-muted-foreground">No risks detected. Dependencies look healthy.</p>
+                      ) : analysis.risks.map((r) => (
+                        <div key={r.name} className={ROW}>
+                          <div className="flex items-center justify-between gap-3">
+                            <span className="truncate font-mono text-[13px] font-medium text-foreground">{r.name}</span>
+                            <Badge className={STATUS_STYLES[r.status]}>{r.status}</Badge>
+                          </div>
+                          <p className="mt-1 text-[13px] text-muted-foreground">{r.detail}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                  <div className={PANEL}>
+                    <PanelHead title="Duplicate functionality" note="Several packages doing the same job. Consider consolidating." />
+                    <div className="flex flex-col gap-2">
+                      {analysis.duplicates.length === 0 ? (
+                        <p className="text-muted-foreground">No overlapping packages found.</p>
+                      ) : analysis.duplicates.map((g) => (
+                        <div key={g.category} className={ROW}>
+                          <p className="text-sm font-semibold text-foreground">{g.category}</p>
+                          <p className="mt-1 break-words font-mono text-xs text-muted-foreground">{g.packages.join(" · ")}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* ── Bundle ── */}
+            {section === "bundle" && (
+              <div className="flex flex-col gap-5">
+                <div className="grid gap-5 lg:grid-cols-[0.9fr_1.1fr]">
+                  <div className={PANEL}>
+                    <PanelHead title="Bundle impact" note="Estimated from known heavy runtime packages." />
+                    <div className="flex flex-col gap-2">
+                      {[{ label: "Estimated APK impact", v: analysis.apkImpact }, { label: "Estimated IPA impact", v: analysis.ipaImpact }].map(({ label, v }) => (
+                        <div key={label} className={`${ROW} flex items-center justify-between text-sm text-foreground`}>
+                          <span>{label}</span><Badge className={IMPACT_STYLES[v]}>{v}</Badge>
+                        </div>
+                      ))}
+                      <p className="mt-3 text-sm font-semibold text-foreground">Heaviest packages</p>
+                      {analysis.topHeavy.map((item) => (
+                        <div key={item.name} className={`${ROW} flex items-center justify-between gap-3`}>
+                          <span className="truncate font-mono text-[13px] text-foreground">{item.name}</span><Badge className={IMPACT_STYLES[item.bundleImpact]}>{item.bundleImpact}</Badge>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className={PANEL}>
+                    <PanelHead title="Install size" note={hasSize ? "npm install size, live from the registry." : loadingLive ? "Fetching live sizes…" : "Estimated impact. Live sizes were not available."} />
+                    <div className="flex flex-col gap-3">
+                      {hasSize ? (() => {
+                        const max = Math.max(...topBySize.map((e) => e.npmSize ?? 0));
+                        return topBySize.map((pkg) => {
+                          const pct = max > 0 ? ((pkg.npmSize ?? 0) / max) * 100 : 0;
+                          const bar = pct > 70 ? "bg-rose-500" : pct > 40 ? "bg-amber-500" : "bg-emerald-500";
+                          return <BarRow key={pkg.name} name={pkg.name} pct={pct} bar={bar} value={formatBytes(pkg.npmSize)} onClick={() => setSelectedPkg(pkg)} />;
+                        });
+                      })() : (["High", "Medium", "Low"] as const).flatMap((level) =>
+                        enriched.filter((e) => e.bundleImpact === level).slice(0, 4).map((pkg) => (
+                          <BarRow
+                            key={pkg.name}
+                            name={pkg.name}
+                            pct={level === "High" ? 90 : level === "Medium" ? 55 : 25}
+                            bar={level === "High" ? "bg-rose-500" : level === "Medium" ? "bg-amber-500" : "bg-emerald-500"}
+                            value={level}
+                            onClick={() => setSelectedPkg(pkg)}
+                          />
+                        ))
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {hasDl && (
+                  <div className={PANEL}>
+                    <PanelHead title="Download rankings" note="Weekly downloads from npm." />
+                    <div className="flex flex-col gap-3">
+                      {(() => {
+                        const max = Math.max(...topByDl.map((e) => e.weekDownloads ?? 0));
+                        return topByDl.map((pkg) => (
+                          <BarRow key={pkg.name} name={pkg.name} pct={max > 0 ? ((pkg.weekDownloads ?? 0) / max) * 100 : 0} bar="bg-[#0d9488]" value={formatDownloads(pkg.weekDownloads)} onClick={() => setSelectedPkg(pkg)} />
+                        ));
+                      })()}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* ── Platforms ── */}
+            {section === "platforms" && (
+              <div className={PANEL}>
+                <PanelHead title="Platform support" note="From React Native Directory. Select a row for details." />
+                {!hasPlatform ? (
+                  <p className="text-muted-foreground">{loadingLive ? "Fetching platform data…" : "No platform data is available for these packages."}</p>
+                ) : (
+                  <div className="overflow-x-auto rounded-2xl ring-1 ring-border">
+                    <table className="w-full text-sm">
+                      <thead>
+                        <tr className="border-b border-border bg-muted/60">
+                          <th className="px-4 py-3 text-left font-medium text-muted-foreground">Package</th>
+                          {([
+                            ["iOS", <AppleIcon key="ios" />],
+                            ["Android", <AndroidIcon key="and" />],
+                            ["Web", <Globe key="web" size={13} />],
+                            ["tvOS", <Tv key="tv" size={13} />],
+                            ["visionOS", <Glasses key="vis" size={13} />],
+                            ["Windows", <WindowsIcon key="win" />],
+                            ["Expo Go", null],
+                          ] as const).map(([label, icon]) => (
+                            <th key={label} className="px-4 py-3 text-center font-medium text-muted-foreground">
+                              <span className="flex items-center justify-center gap-1.5 whitespace-nowrap">{icon}{label}</span>
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {platformPkgs.map((pkg) => (
+                          <tr key={pkg.name} className="cursor-pointer border-b border-border/60 transition-colors last:border-0 hover:bg-muted/50" onClick={() => setSelectedPkg(pkg)}>
+                            <td className="max-w-[220px] truncate px-4 py-2.5 font-mono text-[13px] font-medium text-foreground">{pkg.name}</td>
+                            <PlatformDot v={pkg.platforms?.ios} label="iOS" />
+                            <PlatformDot v={pkg.platforms?.android} label="Android" />
+                            <PlatformDot v={pkg.platforms?.web} label="Web" />
+                            <PlatformDot v={pkg.platforms?.tvos} label="tvOS" />
+                            <PlatformDot v={pkg.platforms?.visionos} label="visionOS" />
+                            <PlatformDot v={pkg.platforms?.windows} label="Windows" />
+                            <PlatformDot v={pkg.expoGo ?? undefined} label="Expo Go" />
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* ── PR policy ── */}
+            {section === "policy" && (
+              <div className="grid gap-5 lg:grid-cols-2">
+                <div className={PANEL}>
+                  <PanelHead title="PR policy checks" note="A CI-ready summary for dependency update pull requests." />
+                  <div className="flex flex-col gap-2">
+                    {policyChecks.map((check) => (
+                      <div key={check.label} className={`${ROW} flex items-center justify-between gap-3`}>
+                        <div>
+                          <p className="text-sm font-medium text-foreground">{check.label}</p>
+                          <p className="mt-0.5 text-xs text-muted-foreground">{check.detail}</p>
+                        </div>
+                        <Badge className={policyStyle(check.status)}>{check.status}</Badge>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className={PANEL}>
+                  <PanelHead title="Share report and badge" note="Create a public report link or a README badge." />
+                  <div className="rounded-3xl bg-muted p-5">
+                    <p className="eyebrow">README badge</p>
+                    <div className="mt-3 inline-flex items-center gap-2 rounded-full bg-background px-3.5 py-2 text-sm font-medium text-foreground ring-1 ring-border">
+                      Package Health
+                      <Badge className={analysis.avgHealth >= 80 ? RISK_LEVEL_STYLES.Low : analysis.avgHealth >= 60 ? RISK_LEVEL_STYLES.Medium : RISK_LEVEL_STYLES.High}>
+                        {grade(analysis.avgHealth)}
+                      </Badge>
+                    </div>
+                  </div>
+                  <div className="mt-4 flex flex-wrap gap-2.5">
+                    <Button variant="outline" onClick={share}>
+                      {copied ? <><Check size={15} />Link copied</> : <><Share2 size={15} />Copy report link</>}
+                    </Button>
+                    <Button onClick={copyBadge}>
+                      {copiedBadge ? <><Check size={15} />Badge copied</> : <><Copy size={15} />Copy badge Markdown</>}
+                    </Button>
+                  </div>
+                  <p className="mt-4 text-[13px] text-muted-foreground">
+                    Report links encode the package.json in the URL hash, so they work without storing project data on a server.
+                  </p>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Single package check */}
+      <div className="mt-20 rounded-[32px] bg-muted p-7 sm:p-10">
+        <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
+          <div className="max-w-md">
+            <p className="eyebrow">Single package check</p>
+            <h2 className="mt-3 text-3xl font-semibold tracking-[-0.03em] text-foreground">Will this package survive?</h2>
+            <p className="mt-2 text-muted-foreground">Check release recency, bus factor, contributors, and risk level for any npm package.</p>
+          </div>
+          <div className="flex min-w-0 flex-[1_1_340px] flex-wrap gap-2.5 sm:max-w-lg">
             <Input
               value={surviveName}
               onChange={(e) => setSurviveName(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter") void checkSurvivability(); }}
-              placeholder="e.g. react-native-camera"
-              className="sm:max-w-md"
+              placeholder="react-native-camera"
+              aria-label="npm package name"
+              className="h-12 min-w-0 flex-1 font-mono"
             />
-            <Button size="sm" onClick={() => void checkSurvivability()} disabled={surviveLoading}>
-              {surviveLoading ? "Checking..." : "Check package"}
+            <Button className="h-12 px-5" onClick={() => void checkSurvivability()} disabled={surviveLoading}>
+              {surviveLoading ? "Checking…" : "Check package"}
             </Button>
           </div>
+        </div>
 
-          {surviveError && <p className="text-sm text-rose-500">{surviveError}</p>}
+        {surviveError && <p className="mt-4 text-sm text-rose-600 dark:text-rose-300">{surviveError}</p>}
 
-          {surviveReport && (
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <div className="rounded-2xl border border-border/70 bg-muted/55 px-4 py-3">
-                <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Last Release</p>
-                <p className="mt-1 text-lg font-semibold text-foreground">{formatRelativeDate(surviveReport.lastRelease)}</p>
+        {surviveReport && (
+          <div className="mt-7 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              { label: "Last release", value: formatRelativeDate(surviveReport.lastRelease) },
+              { label: "Bus factor", value: surviveReport.busFactor ?? "—" },
+              { label: "Contributors", value: surviveReport.contributorCount ?? "—" },
+            ].map(({ label, value }) => (
+              <div key={label} className="rounded-3xl bg-background px-5 py-4">
+                <p className="text-sm text-muted-foreground">{label}</p>
+                <p className="mt-1 text-2xl font-semibold tracking-[-0.03em] text-foreground">{value}</p>
               </div>
-              <div className="rounded-2xl border border-border/70 bg-muted/55 px-4 py-3">
-                <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Bus Factor</p>
-                <p className="mt-1 text-lg font-semibold text-foreground">{surviveReport.busFactor ?? "—"}</p>
-              </div>
-              <div className="rounded-2xl border border-border/70 bg-muted/55 px-4 py-3">
-                <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Contributors</p>
-                <p className="mt-1 text-lg font-semibold text-foreground">{surviveReport.contributorCount ?? "—"}</p>
-              </div>
-              <div className="rounded-2xl border border-border/70 bg-muted/55 px-4 py-3">
-                <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Risk Level</p>
-                <div className="mt-1 flex items-center gap-2">
-                  <Badge className={RISK_LEVEL_STYLES[surviveReport.riskLevel]}>{surviveReport.riskLevel}</Badge>
-                  <span className="text-sm font-medium text-foreground">{surviveReport.riskScore}/100</span>
-                </div>
+            ))}
+            <div className="rounded-3xl bg-background px-5 py-4">
+              <p className="text-sm text-muted-foreground">Risk level</p>
+              <div className="mt-1 flex items-center gap-2.5">
+                <span className="text-2xl font-semibold tracking-[-0.03em] text-foreground">{surviveReport.riskScore}<span className="text-base text-muted-foreground"> / 100</span></span>
+                <Badge className={RISK_LEVEL_STYLES[surviveReport.riskLevel]}>{surviveReport.riskLevel}</Badge>
               </div>
             </div>
-          )}
-        </CardContent>
-      </Card>
-
-
-      {analysis && (
-        <>
-
-          {/* Upgrade Manager */}
-          <Card className="ai-panel mt-8 border-border/70 bg-card/90">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-xl">
-                <ArrowUpCircle size={20} className="text-primary" />
-                Upgrade Manager
-              </CardTitle>
-              <p className="text-sm text-muted-foreground">Step-by-step upgrade paths for Expo SDK and React Native.</p>
-            </CardHeader>
-            <CardContent className="space-y-5">
-              {/* Expo Upgrade Panel — only for Expo projects */}
-              {analysis.projectType === "Expo" && (() => {
-                const from = analysis.expoInstalledMajor;
-                const to = analysis.latestExpoMajor;
-                const isLatest = from !== null && from >= to;
-                const upgradeUrl = from ? `https://docs.expo.dev/bare/upgrade/?fromSdk=${from}&toSdk=${to}` : "https://docs.expo.dev/workflow/upgrading-expo-sdk-walkthrough/";
-                return (
-                  <div className={`rounded-2xl border p-4 ${isLatest ? "border-emerald-300/70 bg-emerald-50/60 dark:border-emerald-500/30 dark:bg-emerald-500/10" : "border-amber-300/70 bg-amber-50/60 dark:border-amber-400/40 dark:bg-amber-500/10"}`}>
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <div className="flex items-center gap-3">
-                        <span className="text-2xl">⚡</span>
-                        <div>
-                          <p className="font-semibold text-foreground">Expo SDK</p>
-                          <p className="text-sm text-muted-foreground">
-                            {from ? `SDK ${from}` : "Not detected"} → <span className="font-semibold text-foreground">SDK {to}</span>
-                          </p>
-                        </div>
-                        {isLatest
-                          ? <Badge className="bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">✓ Up to date</Badge>
-                          : <Badge className="bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">Upgrade available</Badge>}
-                      </div>
-                      <a href={upgradeUrl} target="_blank" rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-border/70 bg-background px-4 py-2 text-sm font-medium text-foreground shadow-sm transition hover:bg-muted">
-                        <ExternalLink size={14} />
-                        {isLatest ? "View Changelog" : `Upgrade SDK ${from} → ${to}`}
-                      </a>
-                    </div>
-                    {!isLatest && from && (
-                      <div className="mt-3 space-y-1.5 rounded-xl bg-background/60 p-3 text-xs text-muted-foreground">
-                        <p className="font-semibold text-foreground">Upgrade steps:</p>
-                        <p>1. Run <code className="rounded bg-muted px-1 py-0.5 font-mono">npx expo install expo@~{to}.0.0</code></p>
-                        <p>2. Run <code className="rounded bg-muted px-1 py-0.5 font-mono">npx expo-doctor</code> to check compatibility</p>
-                        <p>3. Follow the official upgrade guide linked above</p>
-                      </div>
-                    )}
-                  </div>
-                );
-              })()}
-
-              {/* React Native Upgrade Panel — only for bare RN CLI projects */}
-              {analysis.projectType === "React Native" && (() => {
-                const fromRaw = analysis.rnVersionRaw?.replace(/[^0-9.]/g, "");
-                const isLatest = fromRaw === latestRn;
-                const upgradeUrl = fromRaw
-                  ? `https://react-native-community.github.io/upgrade-helper/?from=${fromRaw}&to=${latestRn}`
-                  : "https://react-native-community.github.io/upgrade-helper/";
-                return (
-                  <div className={`rounded-2xl border p-4 ${isLatest ? "border-emerald-300/70 bg-emerald-50/60 dark:border-emerald-500/30 dark:bg-emerald-500/10" : "border-sky-300/70 bg-sky-50/60 dark:border-sky-400/40 dark:bg-sky-500/10"}`}>
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <div className="flex items-center gap-3">
-                        <span className="text-2xl">📱</span>
-                        <div>
-                          <p className="font-semibold text-foreground">React Native</p>
-                          <p className="text-sm text-muted-foreground">
-                            {fromRaw ? `v${fromRaw}` : "Not detected"} → <span className="font-semibold text-foreground">v{latestRn}</span>
-                          </p>
-                        </div>
-                        {isLatest
-                          ? <Badge className="bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">✓ Up to date</Badge>
-                          : <Badge className="bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300">Upgrade available</Badge>}
-                      </div>
-                      <a href={upgradeUrl} target="_blank" rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-border/70 bg-background px-4 py-2 text-sm font-medium text-foreground shadow-sm transition hover:bg-muted">
-                        <ExternalLink size={14} />
-                        {isLatest ? "View Upgrade Helper" : `Open Upgrade Helper`}
-                      </a>
-                    </div>
-                    {!isLatest && fromRaw && (
-                      <div className="mt-3 space-y-1.5 rounded-xl bg-background/60 p-3 text-xs text-muted-foreground">
-                        <p className="font-semibold text-foreground">Upgrade steps:</p>
-                        <p>1. Use the <strong>Upgrade Helper</strong> link above to see every file diff</p>
-                        <p>2. Run <code className="rounded bg-muted px-1 py-0.5 font-mono">npx react-native upgrade</code> or apply diffs manually</p>
-                        <p>3. Update native iOS/Android files as instructed in the diff</p>
-                      </div>
-                    )}
-                  </div>
-                );
-              })()}
-
-              {analysis.projectType === "Unknown" && (
-                <p className="text-sm text-muted-foreground">Could not detect Expo or React Native version. Ensure your package.json includes <code className="font-mono">expo</code> or <code className="font-mono">react-native</code> in dependencies.</p>
-              )}
-            </CardContent>
-          </Card>
-
-          <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_1fr]">
-            <Card className="ai-panel border-border/70 bg-card/90">
-              <CardHeader>
-                <CardTitle className="text-xl">Upgrade Blockers</CardTitle>
-                <p className="text-sm text-muted-foreground">Packages most likely to slow down an Expo SDK or React Native upgrade.</p>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                {upgradeBlockers.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">No obvious upgrade blockers detected.</p>
-                ) : upgradeBlockers.map((item) => (
-                  <button
-                    key={item.name}
-                    onClick={() => setSelectedPkg(item)}
-                    className="flex w-full items-center justify-between gap-3 rounded-2xl border border-border/70 bg-muted/50 px-4 py-3 text-left transition hover:bg-muted/70"
-                  >
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-foreground">{item.name}</p>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        {item.isArchived ? "Archived" : item.isDeprecated ? "Deprecated" : !item.newArchitecture ? "New Architecture needs review" : item.status}
-                      </p>
-                    </div>
-                    <Badge className={RISK_LEVEL_STYLES[item.deathRiskLevel ?? "Low"]}>
-                      {item.deathRiskScore ?? 0}/100
-                    </Badge>
-                  </button>
-                ))}
-              </CardContent>
-            </Card>
-
-            <Card className="ai-panel border-border/70 bg-card/90">
-              <CardHeader>
-                <CardTitle className="text-xl">PR Policy Checks</CardTitle>
-                <p className="text-sm text-muted-foreground">A CI-ready summary for dependency update pull requests.</p>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                {policyChecks.map((check) => (
-                  <div key={check.label} className="flex items-center justify-between gap-3 rounded-2xl border border-border/70 bg-muted/50 px-4 py-3">
-                    <div>
-                      <p className="text-sm font-semibold text-foreground">{check.label}</p>
-                      <p className="mt-1 text-xs text-muted-foreground">{check.detail}</p>
-                    </div>
-                    <Badge className={policyStyle(check.status)}>{check.status}</Badge>
-                  </div>
-                ))}
-              </CardContent>
-            </Card>
           </div>
-
-          {migrationRecipes.length > 0 && (
-            <Card className="ai-panel mt-8 border-border/70 bg-card/90">
-              <CardHeader>
-                <CardTitle className="text-xl">Migration Recipes</CardTitle>
-                <p className="text-sm text-muted-foreground">Concrete replacement steps for the highest-value Expo migrations.</p>
-              </CardHeader>
-              <CardContent className="grid gap-4 lg:grid-cols-2">
-                {migrationRecipes.slice(0, 4).map((recipe) => (
-                  <div key={recipe.current} className="rounded-3xl border border-border/70 bg-muted/50 p-4">
-                    <p className="text-sm font-semibold text-foreground">
-                      {recipe.current} <span className="text-muted-foreground">→</span> <span className="text-primary">{recipe.alternative}</span>
-                    </p>
-                    <div className="mt-3 space-y-2">
-                      {recipe.steps.map((step) => (
-                        <p key={step} className="rounded-2xl bg-background/70 px-3 py-2 text-xs text-muted-foreground">
-                          {step}
-                        </p>
-                      ))}
-                    </div>
-                  </div>
-                ))}
-              </CardContent>
-            </Card>
-          )}
-
-          <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_1fr]">
-            <Card className="ai-panel border-border/70 bg-card/90">
-              <CardHeader>
-                <CardTitle className="text-xl">Interactive Fix Queue</CardTitle>
-                <p className="text-sm text-muted-foreground">Turn the analysis into a working checklist for dependency cleanup.</p>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                {fixQueue.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">No fixes queued. This project looks calm.</p>
-                ) : fixQueue.map((item) => {
-                  const done = completedFixes.has(item.id);
-                  return (
-                    <button
-                      key={item.id}
-                      onClick={() => toggleFix(item.id)}
-                      className={`flex w-full items-start gap-3 rounded-2xl border border-border/70 px-4 py-3 text-left transition hover:bg-muted/70 ${done ? "bg-emerald-50/60 dark:bg-emerald-500/10" : "bg-muted/50"}`}
-                    >
-                      <span className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${done ? "border-emerald-500 bg-emerald-500 text-white" : "border-border bg-background"}`}>
-                        {done && <Check size={13} />}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className={`block text-sm font-semibold ${done ? "text-muted-foreground line-through" : "text-foreground"}`}>
-                          {item.title}
-                        </span>
-                        <span className="mt-1 block text-xs leading-5 text-muted-foreground">{item.detail}</span>
-                      </span>
-                      <Badge className={RISK_LEVEL_STYLES[item.impact]}>{item.impact}</Badge>
-                    </button>
-                  );
-                })}
-                {fixQueue.length > 0 && (
-                  <p className="text-xs text-muted-foreground">
-                    {completedFixes.size}/{fixQueue.length} fixes marked done in this session.
-                  </p>
-                )}
-              </CardContent>
-            </Card>
-
-            <Card className="ai-panel border-border/70 bg-card/90">
-              <CardHeader>
-                <CardTitle className="text-xl">Shareable Report & Badge</CardTitle>
-                <p className="text-sm text-muted-foreground">Create a public report link or copy a README badge for your repository.</p>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="rounded-3xl border border-border/70 bg-muted/50 p-4">
-                  <p className="text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">README Badge</p>
-                  <div className="mt-3 inline-flex items-center gap-2 rounded-xl border border-border/70 bg-background px-3 py-2 text-sm font-semibold text-foreground">
-                    <span>Package Health</span>
-                    <Badge className={analysis.avgHealth >= 80 ? RISK_LEVEL_STYLES.Low : analysis.avgHealth >= 60 ? RISK_LEVEL_STYLES.Medium : RISK_LEVEL_STYLES.High}>
-                      {grade(analysis.avgHealth)}
-                    </Badge>
-                  </div>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  <Button variant="outline" size="sm" onClick={share}>
-                    {copied ? <><Check size={14} />Copied report</> : <><Share2 size={14} />Copy report link</>}
-                  </Button>
-                  <Button size="sm" onClick={copyBadge}>
-                    {copiedBadge ? <><Check size={14} />Copied badge</> : <><Copy size={14} />Copy badge markdown</>}
-                  </Button>
-                </div>
-                <p className="text-xs leading-5 text-muted-foreground">
-                  Report links encode the package.json in the URL hash, so they work without storing project data on a server.
-                </p>
-              </CardContent>
-            </Card>
-          </div>
-
-          {/* Dependency Death Checker */}
-          <Card className="ai-panel mt-8 border-border/70 bg-card/90">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-xl">
-                <AlertTriangle size={20} className="text-rose-500" />
-                Dependency Death Checker
-              </CardTitle>
-              <p className="text-sm text-muted-foreground">
-                Paste package.json to detect archived, unmaintained, and deprecated packages with a project-wide risk score.
-              </p>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                <div className="rounded-2xl border border-border/70 bg-muted/55 px-4 py-3">
-                  <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Archived</p>
-                  <p className="mt-1 text-2xl font-semibold text-foreground">{deathChecker.archived}</p>
-                </div>
-                <div className="rounded-2xl border border-border/70 bg-muted/55 px-4 py-3">
-                  <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Unmaintained</p>
-                  <p className="mt-1 text-2xl font-semibold text-foreground">{deathChecker.unmaintained}</p>
-                </div>
-                <div className="rounded-2xl border border-border/70 bg-muted/55 px-4 py-3">
-                  <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Deprecated</p>
-                  <p className="mt-1 text-2xl font-semibold text-foreground">{deathChecker.deprecated}</p>
-                </div>
-                <div className="rounded-2xl border border-border/70 bg-muted/55 px-4 py-3">
-                  <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Risk Score</p>
-                  <div className="mt-1 flex items-center gap-2">
-                    <p className="text-2xl font-semibold text-foreground">{deathChecker.avgRisk}/100</p>
-                    <Badge className={RISK_LEVEL_STYLES[deathChecker.riskLevel]}>{deathChecker.riskLevel}</Badge>
-                  </div>
-                </div>
-              </div>
-
-              <div className="rounded-2xl border border-border/70 bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
-                Health report score: <span className="font-semibold text-foreground">{deathChecker.healthScore}/100</span>
-              </div>
-
-              {enriched.filter((item) => (item.deathRiskLevel ?? "Low") === "High").length > 0 && (
-                <div className="space-y-2">
-                  <p className="text-sm font-semibold text-foreground">Highest risk dependencies</p>
-                  {enriched
-                    .filter((item) => (item.deathRiskLevel ?? "Low") === "High")
-                    .sort((a, b) => (b.deathRiskScore ?? 0) - (a.deathRiskScore ?? 0))
-                    .slice(0, 5)
-                    .map((item) => (
-                      <button
-                        key={item.name}
-                        onClick={() => setSelectedPkg(item)}
-                        className="flex w-full items-center justify-between rounded-2xl border border-border/70 bg-muted/55 px-3 py-2 text-left text-sm transition hover:bg-muted/70"
-                      >
-                        <span className="font-medium text-foreground">{item.name}</span>
-                        <div className="flex items-center gap-2">
-                          <span className="text-xs text-muted-foreground">{item.deathRiskScore ?? 0}/100</span>
-                          <Badge className={RISK_LEVEL_STYLES[item.deathRiskLevel ?? "Low"]}>{item.deathRiskLevel ?? "Low"}</Badge>
-                        </div>
-                      </button>
-                    ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
-
-          {/* Recommendations + Bundle */}
-          <div className="mt-8 grid gap-8 lg:grid-cols-[1.1fr_0.9fr]">
-            <Card className="ai-panel border-border/70 bg-card/90">
-              <CardHeader><CardTitle className="text-xl">Recommendations</CardTitle></CardHeader>
-              <CardContent className="space-y-4">
-                {analysis.recommendations.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">No Expo migration opportunities detected.</p>
-                ) : (
-                  analysis.recommendations.slice(0, 3).map((item) => (
-                    <div key={item.name} className="rounded-3xl border border-border/70 bg-muted/50 p-4">
-                      <div className="flex flex-wrap items-center gap-2 text-sm font-semibold">
-                        <span>{item.name}</span><span className="text-muted-foreground">→</span><span className="text-primary">{item.recommendation}</span>
-                      </div>
-                      <p className="mt-1.5 text-sm text-muted-foreground">Better Expo integration, active maintenance, and New Architecture support.</p>
-                    </div>
-                  ))
-                )}
-              </CardContent>
-            </Card>
-
-            <Card className="ai-panel border-border/70 bg-card/90">
-              <CardHeader><CardTitle className="text-xl">Bundle Impact</CardTitle></CardHeader>
-              <CardContent className="space-y-4">
-                <div className="space-y-3 rounded-3xl border border-border/70 bg-muted/55 p-4">
-                  {[{ label: "Estimated APK Impact", v: analysis.apkImpact }, { label: "Estimated IPA Impact", v: analysis.ipaImpact }].map(({ label, v }) => (
-                    <div key={label} className="flex items-center justify-between text-sm text-muted-foreground">
-                      <span>{label}</span><Badge className={IMPACT_STYLES[v]}>{v}</Badge>
-                    </div>
-                  ))}
-                </div>
-                <p className="text-sm font-semibold text-foreground">Top heavy packages</p>
-                <div className="space-y-2">
-                  {analysis.topHeavy.map((item) => (
-                    <div key={item.name} className="flex items-center justify-between rounded-3xl border border-border/70 bg-muted/50 px-3 py-2 text-sm">
-                      <span className="truncate">{item.name}</span><Badge className={IMPACT_STYLES[item.bundleImpact]}>{item.bundleImpact}</Badge>
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-
-          {/* Bundle Size Heatmap */}
-          <Card className="ai-panel mt-8 border-border/70 bg-card/90">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-xl">
-                <BarChart2 size={18} className="text-primary" />Bundle Size Heatmap
-                {hasSize
-                  ? <span className="text-xs font-normal text-muted-foreground ml-1">(npm install size — live)</span>
-                  : <span className="text-xs font-normal text-muted-foreground ml-1">(estimated impact · live sizes load after analysis)</span>
-                }
-                {loadingLive && <span className="ml-auto text-xs text-muted-foreground animate-pulse">Fetching live data…</span>}
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              {hasSize ? (
-                <div className="space-y-3">
-                  {(() => {
-                    const max = Math.max(...topBySize.map((e) => e.npmSize ?? 0));
-                    return topBySize.map((pkg) => {
-                      const pct = max > 0 ? ((pkg.npmSize ?? 0) / max) * 100 : 0;
-                      const bar = pct > 70 ? "bg-rose-500 dark:bg-rose-400" : pct > 40 ? "bg-amber-500 dark:bg-amber-400" : "bg-emerald-500 dark:bg-emerald-400";
-                      return (
-                        <div key={pkg.name} className="flex items-center gap-3">
-                          <button onClick={() => setSelectedPkg(pkg)} className="w-44 shrink-0 truncate text-right text-sm font-medium text-foreground hover:text-primary transition">{pkg.name}</button>
-                          <div className="flex-1 h-4 rounded-full bg-muted/60 overflow-hidden">
-                            <div className={`h-full rounded-full transition-all duration-700 ${bar}`} style={{ width: `${pct}%` }} />
-                          </div>
-                          <span className="w-20 shrink-0 text-right text-xs text-muted-foreground">{formatBytes(pkg.npmSize)}</span>
-                        </div>
-                      );
-                    });
-                  })()}
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  {(["High", "Medium", "Low"] as const).map((level) => {
-                    const pkgsAtLevel = enriched.filter((e) => e.bundleImpact === level).slice(0, 5);
-                    if (!pkgsAtLevel.length) return null;
-                    const barColor = level === "High" ? "bg-rose-500 dark:bg-rose-400" : level === "Medium" ? "bg-amber-500 dark:bg-amber-400" : "bg-emerald-500 dark:bg-emerald-400";
-                    const barPct = level === "High" ? 90 : level === "Medium" ? 55 : 25;
-                    return pkgsAtLevel.map((pkg) => (
-                      <div key={pkg.name} className="flex items-center gap-3">
-                        <button onClick={() => setSelectedPkg(pkg)} className="w-44 shrink-0 truncate text-right text-sm font-medium text-foreground hover:text-primary transition">{pkg.name}</button>
-                        <div className="flex-1 h-4 rounded-full bg-muted/60 overflow-hidden">
-                          <div className={`h-full rounded-full transition-all duration-700 ${barColor}`} style={{ width: `${barPct}%` }} />
-                        </div>
-                        <Badge className={IMPACT_STYLES[level]}>{level}</Badge>
-                      </div>
-                    ));
-                  })}
-                </div>
-              )}
-            </CardContent>
-          </Card>
-
-          {/* Download Rankings */}
-          {hasDl && (
-            <Card className="ai-panel mt-8 border-border/70 bg-card/90">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-xl">
-                  <Star size={18} className="text-amber-500" />Download Rankings
-                  <span className="text-xs font-normal text-muted-foreground ml-1">(weekly via npm)</span>
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-3">
-                  {(() => {
-                    const max = Math.max(...topByDl.map((e) => e.weekDownloads ?? 0));
-                    return topByDl.map((pkg, i) => {
-                      const pct = max > 0 ? ((pkg.weekDownloads ?? 0) / max) * 100 : 0;
-                      return (
-                        <div key={pkg.name} className="flex items-center gap-3">
-                          <span className="w-5 shrink-0 text-center text-xs font-bold text-muted-foreground">{i + 1}</span>
-                          <button onClick={() => setSelectedPkg(pkg)} className="w-44 shrink-0 truncate text-sm font-medium text-foreground hover:text-primary transition">{pkg.name}</button>
-                          <div className="flex-1 h-3 rounded-full bg-muted/60 overflow-hidden"><div className="h-full rounded-full bg-primary/70 transition-all duration-500" style={{ width: `${pct}%` }} /></div>
-                          <span className="w-20 shrink-0 text-right text-xs text-muted-foreground">{formatDownloads(pkg.weekDownloads)}</span>
-                        </div>
-                      );
-                    });
-                  })()}
-                </div>
-              </CardContent>
-            </Card>
-          )}
-
-          {/* Platform Compatibility Matrix */}
-          {platformPkgs.length > 0 && (
-            <Card className="ai-panel mt-8 border-border/70 bg-card/90">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-xl">
-                  <Smartphone size={18} className="text-primary" />Platform Compatibility Matrix
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="overflow-x-auto rounded-3xl border border-border/70 bg-background/70">
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr className="border-b border-border/50">
-                        <th className="py-3 px-4 text-left font-semibold text-muted-foreground">Package</th>
-                        {[
-                          ["iOS",      <AppleIcon key="ios" />],
-                          ["Android",  <AndroidIcon key="and" />],
-                          ["Web",      <Globe key="web" size={13} />],
-                          ["tvOS",     <Tv key="tv" size={13} />],
-                          ["visionOS", <Glasses key="vis" size={13} />],
-                          ["Windows",  <WindowsIcon key="win" />],
-                          ["Expo Go",  null],
-                        ].map(([label, Icon]) => (
-                          <th key={String(label)} className="py-3 px-4 text-center font-semibold text-muted-foreground">
-                            <span className="flex items-center justify-center gap-1">{Icon}{String(label)}</span>
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {platformPkgs.map((pkg) => (
-                        <tr key={pkg.name} className="border-b border-border/30 hover:bg-muted/30 cursor-pointer transition-colors" onClick={() => setSelectedPkg(pkg)}>
-                          <td className="py-2.5 px-4 text-xs font-medium text-foreground max-w-[160px] truncate">{pkg.name}</td>
-                          <PlatformDot v={pkg.platforms?.ios} label="iOS" />
-                          <PlatformDot v={pkg.platforms?.android} label="Android" />
-                          <PlatformDot v={pkg.platforms?.web} label="Web" />
-                          <PlatformDot v={pkg.platforms?.tvos} label="tvOS" />
-                          <PlatformDot v={pkg.platforms?.visionos} label="visionOS" />
-                          <PlatformDot v={pkg.platforms?.windows} label="Windows" />
-                          <PlatformDot v={pkg.expoGo ?? undefined} label="Expo Go" />
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </CardContent>
-            </Card>
-          )}
-
-          {/* Migration + Risk */}
-          <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_1fr]">
-            <Card className="ai-panel border-border/70 bg-card/90">
-              <CardHeader><CardTitle className="text-xl">Expo Migration Opportunities</CardTitle></CardHeader>
-              <CardContent className="space-y-4">
-                <div className="flex items-center justify-between text-sm text-muted-foreground">
-                  <span>Potential improvements</span>
-                  <Badge className="border-primary/20 bg-primary/10 text-primary">{analysis.migrations.length}</Badge>
-                </div>
-                {analysis.migrations.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">No migration opportunities found.</p>
-                ) : analysis.migrations.map((m) => (
-                  <div key={m.current} className="rounded-3xl border border-border/70 bg-muted/50 px-4 py-3 text-sm">
-                    <div className="text-xs text-muted-foreground">Replace:</div>
-                    <div className="mt-1 font-semibold text-foreground">{m.current} <span className="text-muted-foreground">→</span> <span className="text-primary">{m.alternative}</span></div>
-                  </div>
-                ))}
-              </CardContent>
-            </Card>
-
-            <Card className="ai-panel border-border/70 bg-card/90">
-              <CardHeader><CardTitle className="text-xl">Risk Detection</CardTitle></CardHeader>
-              <CardContent className="space-y-4">
-                {analysis.risks.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">No risks detected. Dependencies look healthy.</p>
-                ) : analysis.risks.map((r) => (
-                  <div key={r.name} className="rounded-3xl border border-border/70 bg-muted/50 px-4 py-3 text-sm">
-                    <div className="flex items-center justify-between">
-                      <span className="font-semibold text-foreground">{r.name}</span>
-                      <Badge className={STATUS_STYLES[r.status]}>{r.status}</Badge>
-                    </div>
-                    <p className="mt-2 text-muted-foreground">{r.detail}</p>
-                  </div>
-                ))}
-              </CardContent>
-            </Card>
-          </div>
-
-          {/* Duplicate Detection */}
-          {analysis.duplicates.length > 0 && (
-            <Card className="ai-panel mt-8 border-border/70 bg-card/90">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-xl">
-                  <Copy size={18} className="text-amber-500" />Duplicate Functionality Detected
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <p className="text-sm text-muted-foreground">Multiple packages serving the same purpose found. Consider consolidating.</p>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  {analysis.duplicates.map((g) => (
-                    <div key={g.category} className="rounded-3xl border border-amber-200/70 bg-amber-50/50 p-4 dark:border-amber-400/30 dark:bg-amber-500/10">
-                      <p className="text-xs font-semibold uppercase tracking-widest text-amber-700 dark:text-amber-300 mb-2">{g.category}</p>
-                      {g.packages.map((pkg) => <p key={pkg} className="text-sm font-medium text-foreground">• {pkg}</p>)}
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-          )}
-
-          {/* Export / Share bar (moved above table) */}
-          <div className="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/70 bg-card/70 px-4 py-3">
-            <div className="flex items-center gap-2 text-sm font-medium text-foreground">
-              <BarChart2 size={16} className="text-primary" />
-              {enriched.length} packages analysed
-              {loadingLive ? (
-                <span className="text-xs text-muted-foreground animate-pulse">(loading live data…)</span>
-              ) : enriched.filter((e) => e.hasLiveData).length > 0 && (
-                <span className="text-xs text-emerald-600 dark:text-emerald-400">· {enriched.filter((e) => e.hasLiveData).length} with live data</span>
-              )}
-            </div>
-            <div className="flex flex-1 justify-end gap-2">
-              {compareSet.size > 0 && (
-                <Button variant="ghost" size="sm" onClick={() => setCompareSet(new Set())}>
-                  Clear compare ({compareSet.size}/2)
-                </Button>
-              )}
-              {compareSet.size === 2 && (
-                <Button size="sm" className="ml-2" onClick={() => setShowCompare(true)}>
-                  Compare ({compareSet.size})
-                </Button>
-              )}
-              {compareSet.size === 1 && <span className="self-center text-xs text-muted-foreground">Select 1 more to compare</span>}
-              <Button variant="outline" size="sm" onClick={exportMd}><Download size={14} className="mr-1.5" />Export MD</Button>
-              <Button variant="outline" size="sm" onClick={share}>
-                {copied ? <><Check size={14} className="mr-1.5 text-emerald-500" />Copied!</> : <><Share2 size={14} className="mr-1.5" />Share Link</>}
-              </Button>
-            </div>
-          </div>
-
-          {/* Package Analysis Table */}
-          <Card className="ai-panel mt-4 border-border/70 bg-card/90">
-            <CardHeader><CardTitle className="text-xl">Package Analysis Table</CardTitle></CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex flex-wrap items-center gap-3">
-                <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search packages…" className="max-w-xs" />
-                <div className="flex gap-1.5">
-                  {[{ key: "all", label: "All" }, { key: "deps", label: "Dependencies" }, { key: "devDeps", label: "Dev" }, { key: "issues", label: "Issues" }].map(({ key, label }) => (
-                    <button key={key} onClick={() => setTableTab(key)} className={`rounded-full px-3 py-1 text-xs font-semibold transition ${tableTab === key ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:bg-muted/80"}`}>{label}</button>
-                  ))}
-                </div>
-              </div>
-              <div className="overflow-x-auto rounded-3xl border border-border/70 bg-background/70">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="w-8" />
-                      <SortHead col="name" label="Package" sortCol={sortCol} setSortCol={setSortCol} />
-                      <TableHead>Version</TableHead>
-                      {hasResolved && <TableHead>Resolved</TableHead>}
-                      <TableHead>Cat.</TableHead>
-                      <SortHead col="healthScore" label="Health" sortCol={sortCol} setSortCol={setSortCol} />
-                      <TableHead>Expo Go</TableHead>
-                      <TableHead>New Arch</TableHead>
-                      {hasPlatform && <TableHead className="text-center"><span className="flex items-center justify-center gap-1"><AppleIcon />iOS</span></TableHead>}
-                      {hasPlatform && <TableHead className="text-center"><span className="flex items-center justify-center gap-1"><AndroidIcon />Android</span></TableHead>}
-                      {hasPlatform && <TableHead className="text-center"><span className="flex items-center justify-center gap-1"><Globe size={12} />Web</span></TableHead>}
-                      {hasPlatform && <TableHead className="text-center">tvOS</TableHead>}
-                      {hasPlatform && <TableHead className="text-center">visionOS</TableHead>}
-                      {hasPlatform && <TableHead className="text-center"><span className="flex items-center justify-center gap-1"><WindowsIcon />Win</span></TableHead>}
-                      <TableHead>Bundle</TableHead>
-                      {hasSize && <TableHead>npm Size</TableHead>}
-                      {hasDl && <TableHead>Downloads</TableHead>}
-                      {hasDl && <TableHead>Last Release</TableHead>}
-                      <TableHead>Death Risk</TableHead>
-                      <TableHead>Flags</TableHead>
-                      <SortHead col="status" label="Status" sortCol={sortCol} setSortCol={setSortCol} />
-                      <TableHead>Recommendation</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {filtered.map((item) => (
-                      <TableRow key={item.name} className="cursor-pointer hover:bg-muted/30 transition-colors" onClick={() => setSelectedPkg(item)}>
-                        <TableCell onClick={(e) => { e.stopPropagation(); toggleCompare(item.name); }}>
-                          <input type="checkbox" readOnly checked={compareSet.has(item.name)} className="cursor-pointer accent-primary" aria-label={`Compare ${item.name}`} />
-                        </TableCell>
-                        <TableCell className="font-medium text-foreground">
-                          <span className="flex items-center gap-1">{item.name}<ChevronRight size={12} className="text-muted-foreground opacity-50" /></span>
-                        </TableCell>
-                        <TableCell className="font-mono text-xs">{item.version}</TableCell>
-                        {hasResolved && <TableCell className="font-mono text-xs text-muted-foreground">{resolvedVers[item.name] ?? "—"}</TableCell>}
-                        <TableCell className="text-xs text-muted-foreground">{item.category === "Dev Dependency" ? "Dev" : "Dep"}</TableCell>
-                        <TableCell>{item.healthScore}/100 <span className="text-xs text-muted-foreground">({item.healthGrade})</span></TableCell>
-                        <TableCell>{item.hasLiveData ? (item.expoGo ? <span className="text-emerald-500">✓</span> : <span className="text-muted-foreground/40">✗</span>) : <span className="text-muted-foreground/40">—</span>}</TableCell>
-                        <TableCell>{item.newArchitecture ? <span className="text-emerald-500">✓</span> : <span className="text-muted-foreground/40">✗</span>}</TableCell>
-                        {hasPlatform && <TableCell className="text-center">{item.platforms ? (item.platforms.ios ? <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-blue-100 dark:bg-blue-500/20 text-blue-600 dark:text-blue-400 text-xs font-bold">✓</span> : <span className="text-muted-foreground/30 text-xs">✗</span>) : <span className="text-muted-foreground/20 text-xs">—</span>}</TableCell>}
-                        {hasPlatform && <TableCell className="text-center">{item.platforms ? (item.platforms.android ? <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-green-100 dark:bg-green-500/20 text-green-600 dark:text-green-400 text-xs font-bold">✓</span> : <span className="text-muted-foreground/30 text-xs">✗</span>) : <span className="text-muted-foreground/20 text-xs">—</span>}</TableCell>}
-                        {hasPlatform && <TableCell className="text-center">{item.platforms ? (item.platforms.web ? <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-sky-100 dark:bg-sky-500/20 text-sky-600 dark:text-sky-400 text-xs font-bold">✓</span> : <span className="text-muted-foreground/30 text-xs">✗</span>) : <span className="text-muted-foreground/20 text-xs">—</span>}</TableCell>}
-                        {hasPlatform && <TableCell className="text-center">{item.platforms ? (item.platforms.tvos ? <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-purple-100 dark:bg-purple-500/20 text-purple-600 dark:text-purple-400 text-xs font-bold">✓</span> : <span className="text-muted-foreground/30 text-xs">✗</span>) : <span className="text-muted-foreground/20 text-xs">—</span>}</TableCell>}
-                        {hasPlatform && <TableCell className="text-center">{item.platforms ? (item.platforms.visionos ? <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-indigo-100 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 text-xs font-bold">✓</span> : <span className="text-muted-foreground/30 text-xs">✗</span>) : <span className="text-muted-foreground/20 text-xs">—</span>}</TableCell>}
-                        {hasPlatform && <TableCell className="text-center">{item.platforms ? (item.platforms.windows ? <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-cyan-100 dark:bg-cyan-500/20 text-cyan-600 dark:text-cyan-400 text-xs font-bold">✓</span> : <span className="text-muted-foreground/30 text-xs">✗</span>) : <span className="text-muted-foreground/20 text-xs">—</span>}</TableCell>}
-                        <TableCell><Badge className={IMPACT_STYLES[item.bundleImpact]}>{item.bundleImpact}</Badge></TableCell>
-                        {hasSize && <TableCell className="text-xs text-muted-foreground">{formatBytes(item.npmSize)}</TableCell>}
-                        {hasDl && <TableCell className="text-xs text-muted-foreground">{formatDownloads(item.weekDownloads)}</TableCell>}
-                        {hasDl && <TableCell className="text-xs text-muted-foreground">{formatRelativeDate(item.lastRelease)}</TableCell>}
-                        <TableCell>
-                          <Badge className={RISK_LEVEL_STYLES[item.deathRiskLevel ?? "Low"]}>
-                            {(item.deathRiskScore ?? 0)}/100
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="text-xs text-muted-foreground">
-                          {[item.isArchived ? "Archived" : null, item.isDeprecated ? "Deprecated" : null, item.isUnmaintained ? "Unmaintained" : null].filter(Boolean).join(" · ") || "Healthy"}
-                        </TableCell>
-                        <TableCell><Badge className={STATUS_STYLES[item.status]}>{item.status}</Badge></TableCell>
-                        <TableCell className="text-xs text-muted-foreground">{item.recommendation}</TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-                {filtered.length === 0 && <p className="py-8 text-center text-sm text-muted-foreground">No packages match your search.</p>}
-              </div>
-              <p className="text-xs text-muted-foreground">Click a row to open full package details. Check up to 2 packages to compare side by side.</p>
-            </CardContent>
-          </Card>
-        </>
-      )}
+        )}
+      </div>
 
       <DeepDivePanel pkg={selectedPkg} onClose={() => setSelectedPkg(null)} />
       {showCompare && compareItems && <CompareModal pkgs={compareItems} onClose={() => setShowCompare(false)} />}
     </section>
+  );
+}
+
+// ─── Report building blocks ───────────────────────────────────────────────────
+
+type SectionKey = "fix" | "packages" | "upgrade" | "expo" | "risk" | "bundle" | "platforms" | "policy";
+
+const PANEL = "rounded-[32px] bg-card p-6 ring-1 ring-foreground/[0.07] shadow-[0_24px_50px_-30px_rgb(20_60_110/0.3)] sm:p-7 dark:shadow-none";
+const PANE = "flex h-full min-h-[380px] flex-col gap-4 rounded-[22px] bg-card p-5 ring-1 ring-foreground/[0.06] sm:p-6";
+const ROW = "rounded-2xl bg-muted px-4 py-3";
+
+const RISK_DARK: Record<RiskLevel, string> = {
+  Low: "bg-emerald-400/20 text-emerald-200",
+  Medium: "bg-amber-400/20 text-amber-200",
+  High: "bg-rose-400/20 text-rose-200",
+};
+
+/** Renders `backtick` spans in a step as inline code. */
+function inlineCode(text: string) {
+  return text.split("`").map((part, i) =>
+    i % 2 === 1 ? <code key={i} className="font-mono text-[0.92em]">{part}</code> : part
+  );
+}
+
+function ScoreRing({ score, size = 104 }: { score: number; size?: number }) {
+  const r = 44;
+  const c = 2 * Math.PI * r;
+  const stroke = score >= 80 ? "#12b76a" : score >= 60 ? "#f5a524" : "#d92d20";
+  return (
+    <svg viewBox="0 0 104 104" width={size} height={size} role="img" aria-label={`Health score ${score} out of 100`} className="shrink-0">
+      <circle cx="52" cy="52" r={r} fill="none" strokeWidth="9" className="stroke-foreground/10" />
+      <circle cx="52" cy="52" r={r} fill="none" strokeWidth="9" stroke={stroke} strokeLinecap="round" strokeDasharray={`${(c * score) / 100} ${c}`} transform="rotate(-90 52 52)" />
+      <text x="52" y="63" textAnchor="middle" className="fill-foreground text-[32px] font-semibold tracking-[-0.03em]">{score}</text>
+    </svg>
+  );
+}
+
+function StatTile({ label, value, unit, note, tone, small }: { label: string; value: React.ReactNode; unit?: string; note?: string; tone?: "bad"; small?: boolean }) {
+  return (
+    <div className={`rounded-3xl bg-muted ${small ? "px-5 py-4" : "px-6 py-[22px]"}`}>
+      <p className="text-sm text-muted-foreground">{label}</p>
+      <p className={`mt-1.5 font-semibold leading-[1.1] tracking-[-0.04em] ${small ? "text-[28px]" : "text-4xl"} ${tone === "bad" ? "text-rose-600 dark:text-rose-300" : "text-foreground"}`}>
+        {value}
+        {unit && <span className="text-lg tracking-[-0.01em] text-muted-foreground"> {unit}</span>}
+      </p>
+      {note && <p className="text-sm text-muted-foreground">{note}</p>}
+    </div>
+  );
+}
+
+function PanelHead({ title, note, children, className = "" }: { title: string; note?: string; children?: React.ReactNode; className?: string }) {
+  return (
+    <div className={`mb-5 flex flex-wrap items-end justify-between gap-3 ${className}`}>
+      <div>
+        <h3 className="text-[26px] font-semibold leading-[1.15] tracking-[-0.03em] text-foreground">{title}</h3>
+        {note && <p className="mt-1 text-muted-foreground">{note}</p>}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function YesNo({ value }: { value?: boolean }) {
+  if (value === undefined) return <span className="text-muted-foreground/60">—</span>;
+  return value
+    ? <Check size={15} className="text-emerald-600 dark:text-emerald-400" aria-label="Yes" />
+    : <X size={15} className="text-muted-foreground/60" aria-label="No" />;
+}
+
+function BarRow({ name, pct, bar, value, onClick }: { name: string; pct: number; bar: string; value: string; onClick: () => void }) {
+  return (
+    <div className="flex items-center gap-3">
+      <button type="button" onClick={onClick} className="w-40 shrink-0 truncate text-left font-mono text-[13px] font-medium text-foreground transition hover:text-brand sm:w-52">{name}</button>
+      <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-muted">
+        <div className={`h-full rounded-full transition-all duration-700 ${bar}`} style={{ width: `${pct}%` }} />
+      </div>
+      <span className="w-20 shrink-0 text-right text-xs text-muted-foreground">{value}</span>
+    </div>
+  );
+}
+
+function UpgradeCard({ name, from, to, isLatest, href, linkLabel, steps }: { name: string; from: string; to: string; isLatest: boolean; href: string; linkLabel: string; steps: string[] }) {
+  return (
+    <div className="rounded-3xl bg-muted p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="font-semibold text-foreground">{name}</p>
+          <p className="font-mono text-[13px] text-muted-foreground">{from} → <span className="font-medium text-foreground">{to}</span></p>
+        </div>
+        <Badge className={isLatest ? RISK_LEVEL_STYLES.Low : RISK_LEVEL_STYLES.Medium}>{isLatest ? "Up to date" : "Upgrade available"}</Badge>
+      </div>
+      {steps.length > 0 && (
+        <ol className="mt-4 flex flex-col gap-2.5">
+          {steps.map((step, i) => (
+            <li key={step} className="flex items-start gap-3 text-sm text-muted-foreground">
+              <span className="flex size-[22px] shrink-0 items-center justify-center rounded-full bg-background text-xs font-semibold text-foreground">{i + 1}</span>
+              <span className="min-w-0 flex-1">{inlineCode(step)}</span>
+            </li>
+          ))}
+        </ol>
+      )}
+      <a href={href} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex min-h-11 items-center gap-1.5 rounded-full bg-background px-4 text-sm font-medium text-foreground ring-1 ring-border transition hover:bg-background/70">
+        <ExternalLink size={14} aria-hidden="true" />{linkLabel}
+      </a>
+    </div>
   );
 }
