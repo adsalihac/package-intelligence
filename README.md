@@ -51,7 +51,7 @@
 
 ### Prerequisites
 
-- Node.js 18+
+- Node.js 22.22.2+, 24.15.0+, or 26+
 - npm 9+
 
 ### Installation
